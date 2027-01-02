@@ -4,7 +4,7 @@
 
 ## 실행 시 이전 화면이 복원될 수 있음
 - `phone open com.google.android.apps.maps`는 항상 Explore에서 시작하지 않습니다. 이전에 Maps를 길찾기 미리보기나 장소 카드에 둔 상태였다면 다시 열 때 그 화면이 복원되었습니다. 복원된 길찾기 미리보기에는 경로 필드, 이동 수단 탭, 경로 카드와 `Start`, `Ask Maps`, `Add stops`, `Share`, `Close`가 표시되었습니다.
-- 앱을 연 직후 `phone snapshot -i`를 찍어 어떤 화면이 표시되는지 확인한 다음 `Search here`를 탭합니다.
+- 앱을 연 직후 `phone snapshot -i`를 찍어 어떤 화면이 표시되는지 확인한 뒤에만 `Search here`를 탭합니다.
 - Explore로 돌아가려면 `--index 0`으로 설명 `Close`를 탭합니다. 복원된 길찾기 미리보기에서 이렇게 하면 장소 시트로 돌아갔고, `Close`를 `--index 0`으로 한 번 더 탭하면 빈 `Search here` 입력이 있는 Explore로 돌아갔습니다. 미리보기를 벗어나려고 `Start`를 탭하지 않습니다.
 
 ## 검색

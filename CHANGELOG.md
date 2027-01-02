@@ -4,15 +4,45 @@ Full release notes are on [GitHub Releases](https://github.com/lusor-ai/lusor/re
 The SDK keeps its own changelog in [`packages/sdk/CHANGELOG.md`](packages/sdk/CHANGELOG.md),
 with the same versions as [`@lusor/sdk`](https://www.npmjs.com/package/@lusor/sdk) on npm.
 
+## 0.7.41 (2027-01-02)
+
+### Added
+
+- **Verified Spotify and Settings guides with Korean parity (`skills/`).**
+  - Added real-device verified Spotify Android search and recovery guide with Korean parity (`skills/spotify`). [#509](https://github.com/lusor-ai/lusor/pull/509) by [@shallyaharsh](https://github.com/shallyaharsh).
+  - Added real-device verified iOS Settings changing-a-setting guide with iOS 27.3 verification and Korean parity (`skills/settings`). [#528](https://github.com/lusor-ai/lusor/pull/528) by [@rohitsux](https://github.com/rohitsux).
+- **Community app skill additions (`skills-unverified/`).**
+  - Documented Apple Files list and icon view modes (`skills-unverified/apple-files`). [#529](https://github.com/lusor-ai/lusor/pull/529) by [@rohitsux](https://github.com/rohitsux).
+
+### Changed
+
+- **Lusor CLI `0.2.18` (`packages/cli`).** Bumped `lusor-ai` (npm) to `0.2.18`, shipping `lusor doctor` Claude Code local-scope MCP detection, Android `parseTree()` JSON text decoding, formatter control-character escaping, exact Android launcher matching, and single-pass secret redaction.
+- **Verified skill guide updates (`skills/`).** Refined English and Korean guidance across Google Maps, Settings, and YouTube.
+- **Experimental Blood formatter parity (`experimental/lusor-blood`).** Mirrored control-character escaping and ECMAScript whitespace label checks in `lusor-blood`.
+
+### Security
+
+- **Control-character escaping in formatted class names and resource IDs (`packages/format`, `crates/lusor-format`).** Escaped C0 controls, DEL, C1 controls, `U+2028`, and `U+2029` (plus lone surrogates in JS) as JSON escapes and `"` as `&quot;` so an Android WebView element cannot split a formatted screen node across multiple lines. [#531](https://github.com/lusor-ai/lusor/pull/531) by [@AlexAlves87](https://github.com/AlexAlves87).
+- **Exact Android launcher package matching (`packages/local`, `apps/agent-service`).** Replaced substring launcher checks in the screen guard with an exact allowlist plus cached read-only default-home resolution so an unrelated package name containing a launcher substring cannot bypass foreign-app checks. [#525](https://github.com/lusor-ai/lusor/pull/525) by [@AlexAlves87](https://github.com/AlexAlves87).
+- **Single-pass typed secret redaction (`apps/agent-service`).** Replaced the multi-pass self-rewriting loop in `redactSecretsFromString()` with a single pass over the original text that reserves registered markers first, preventing self-amplification when a secret value appears inside a secret ID. [#536](https://github.com/lusor-ai/lusor/pull/536) by [@AlexAlves87](https://github.com/AlexAlves87).
+
+### Fixed
+
+- **Claude Code local-scope MCP detection in `lusor doctor` (`packages/cli`).** Inspected `projects[<project root>].mcpServers` in `~/.claude.json` alongside top-level `mcpServers` and reported matched project servers with scope `"local"`. [#426](https://github.com/lusor-ai/lusor/pull/426) by [@noffybtw](https://github.com/noffybtw).
+- **JSON-escaped Android UI text decoding in `parseTree()` (`packages/local`).** Decoded JSON string escapes captured from `default` and `full` Android tree lines with a no-backslash fast path and safe fallback while leaving resource IDs undecoded. [#537](https://github.com/lusor-ai/lusor/pull/537) by [@aalok-p](https://github.com/aalok-p) (fixes [#533](https://github.com/lusor-ai/lusor/issues/533)).
+- **Stale snapshot ref invalidation when a row's time label changes (`crates/lusor-drivers`).** Invalidated snapshot refs when a time on the same line or small row changes, and exposed `text_without_clocks` for scrolled-row diff matching. [lusor-ai/phone-cli#196](https://github.com/lusor-ai/phone-cli/pull/196) by [@DarshaK1Just](https://github.com/DarshaK1Just) and [lusor-ai/phone-cli#198](https://github.com/lusor-ai/phone-cli/pull/198) by [@SakifAzwad](https://github.com/SakifAzwad).
+
 ## 0.7.40 (2027-01-02)
 
 ### Added
 
-- **Verified Instagram, Google Maps, and YouTube guides with Korean parity (`skills/`).**
+- **Verified Instagram, Google Maps, YouTube, and WhatsApp guides with Korean parity (`skills/`).**
   - Added real-device verified Instagram Saved Posts and Reels steps with Korean parity (`skills/instagram`). [#405](https://github.com/lusor-ai/lusor/pull/405) by [@Hanan0014](https://github.com/Hanan0014).
   - Added real-device verified Google Maps Android route steps preview guidance (`Show next` and `Show previous` content descriptions) with Korean parity (`skills/google-maps`). [#500](https://github.com/lusor-ai/lusor/pull/500) by [@Srushti6207](https://github.com/Srushti6207).
   - Added real-device verified Google Maps Android 16 place and directions reference with Korean parity (`skills/google-maps`). [#511](https://github.com/lusor-ai/lusor/pull/511) by [@cipher-preet](https://github.com/cipher-preet).
   - Added real-device verified YouTube Android 16 stress flows reference with Korean parity (`skills/youtube`). [#508](https://github.com/lusor-ai/lusor/pull/508) by [@cipher-preet](https://github.com/cipher-preet).
+  - Added real-device verified YouTube Android You tab, library, settings, notifications, and share sheet reference with Korean parity (`skills/youtube`). [#510](https://github.com/lusor-ai/lusor/pull/510) by [@drkirat](https://github.com/drkirat).
+  - Added real-device verified WhatsApp Android search, in-chat search, and Starred reference with Korean parity (`skills/whatsapp`). [#521](https://github.com/lusor-ai/lusor/pull/521) by [@chirag2600](https://github.com/chirag2600).
 - **Clickable inline text links in Android engine (`apps/android-engine`).** Extracted bounded `ClickableSpan` link targets inside Android `TextView` nodes as tappable nodes with per-text 1,000-character batching and a 32-read per-capture cap. [#450](https://github.com/lusor-ai/lusor/pull/450) by [@Leisiya](https://github.com/Leisiya).
 - **Opt-in tap focus reporting and typing verification (`apps/android-engine`, `crates/lusor-drivers`).** Added opt-in `await_focus` tap focus reporting in the Android engine daemon (keeping default taps non-blocking) and opt-in typing verification support in `lusor-drivers`. [#494](https://github.com/lusor-ai/lusor/pull/494) and [lusor-ai/phone-cli#189](https://github.com/lusor-ai/phone-cli/pull/189) by [@xieweizhi](https://github.com/xieweizhi).
 

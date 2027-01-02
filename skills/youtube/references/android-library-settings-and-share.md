@@ -15,7 +15,7 @@ Chips are view nodes whose label is the description and which have no child text
 
 "Recent" is a sort control, not a destination. Tapping it opens a bottom sheet with the sort rows "Recent, Selected", "A-Z, Not selected" and the reverse-alphabetical row ("Z" then "A" separated by an en dash, Not selected). Back closes the sheet and keeps the current choice. Do not report the sheet as watch history.
 
-Playlist cards expose one combined description and no child title text, so a tap by the bare title fails. Tap the card by its full description in the call right after the snapshot that showed it, or by ref. A ref taken from a snapshot two or more calls old fails with stale_ref once the screen advances, so re-snapshot before tapping after any scroll.
+Playlist cards expose one combined description and no child title text, so a tap by the bare title fails. Tap the card by its full description or by a ref from the active snapshot. Any intervening snapshot, scroll or action makes older refs fail with stale_ref, so take a fresh snapshot or tap by description after scrolling.
 
 ## Reading a playlist opened from the You tab
 - The header runs Play all, the playlist title, "by" and the owner channel, then "Playlist", the privacy label ("Private"), the item count ("1,369 videos") and "No views" separated by bullet dots. Below it sit Download, a Search button, More options and Navigate up.
@@ -30,7 +30,7 @@ Playlist cards expose one combined description and no child title text, so a tap
 - Switch rows expose an unlabeled switch node (description `android:id/switch_widget`). The row label and the checked state live on different nodes, so in a snapshot pair each switch with the text line directly above it and read `checked` only from the switch node. Tapping the row label opens a page; tapping the switch toggles.
 - Turning Restricted Mode on flipped the switch to `checked` immediately. On the first enable YouTube then showed a sheet titled "Restricted mode is on" with the line "For an even safer YouTube experience, create a child account, managed by you." and two buttons, "Add a child account" and "Not now". Tap "Not now"; never tap "Add a child account" unless the user asked for it. A later enable showed no sheet, so treat the sheet as possible, not guaranteed.
 - Turning Restricted Mode back off raised no sheet and the switch read unchecked afterwards.
-- Toggling a setting is an action: ask the user first and restore the original state when the task only asked for a reading.
+- For a read-only check, read the switch's `checked` state without tapping. Toggling a setting changes app state, so ask the user first before changing a switch.
 - Autoplay and Captions are not on this pane. Report that they were not on screen instead of quoting remembered values.
 
 ## Notifications (the bell)
@@ -50,7 +50,7 @@ Playlist cards expose one combined description and no child title text, so a tap
 
 ## Quick pitfalls
 - The Android 15 notification permission prompt uses a typographic apostrophe in "DON’T ALLOW". A straight-apostrophe text selector misses it; tap the button by ref or copy the label exactly.
-- Opening a playlist card by guesswork ref, or reusing a ref after one intermediate snapshot, is the most common failure on this flow. Always tap by description or re-snapshot first.
+- Opening a playlist card by a guessed ref, or reusing any ref after an intervening snapshot, scroll or action, fails with `stale_ref` and is the most common failure on this flow. Always tap by description or take a fresh snapshot first.
 
 ## Android 15 portrait phone notes (Samsung SM-S9310, YouTube 21.51.370)
 Verified read-only signed out in portrait (1080 x 2340; see `verification.json`):

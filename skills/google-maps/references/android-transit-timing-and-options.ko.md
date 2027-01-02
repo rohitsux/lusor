@@ -39,7 +39,7 @@
 
 ## 선호 모드 변경
 
-모드 칩은 이전 빌드에서 모든 상자가 선택되어 있으면 "All modes"라고 표시됩니다. Google Maps 26.49 같은 최신 빌드는 "Modes" 또는 "Preferred modes"처럼 더 짧은 라벨을 사용할 수 있습니다. 변경 후에는 "4 modes [checked]"처럼 선택된 옵션 수를 표시합니다.
+모드 칩은 이전 빌드에서 모든 상자가 선택되어 있으면 "All modes"라고 표시됩니다. Google Maps 26.49 같은 최신 빌드는 "Modes"를 사용합니다. 변경 후에는 "4 modes [checked]"처럼 선택된 옵션 수를 표시합니다.
 
 1. 표시된 라벨로 모드 칩을 text 선택자로 탭합니다. 예: "All modes", "Modes" 또는 "4 modes". "Preferred modes" 시트가 열립니다.
 2. 이전 빌드의 시트에는 Bus, Train, Subway, Drive, Ride service 체크박스와 체크박스 노드가 없는 "Connections to transit" 라벨이 있습니다. Google Maps 26.49 같은 최신 빌드는 Subway, Bus, Train, Ferry를 나열합니다.
@@ -81,7 +81,7 @@ Depart at과 Arrive by 사이를 전환해도 선택기에 이미 있는 시간�
 
 - 이 빌드에서 경로 선호 칩은 `"Filter by"`로 읽히고(`"Best route"` 아님) `"Best route"`, `"Fewer transfers"`, `"Less walking"`, `"Wheelchair accessible"`, `"Lowest cost"`와 함께 `"Earliest arrival"`을 추가로 제공합니다.
 - 시간 칩은 `"Leave"`로 읽히며(`"Depart at <time>"` 아님), 선택기 탭 리소스 id(`departat_button`, `arriveby_button`, `lastavailable_button`)와 `"Last available transit"` 화면은 에뮬레이터 레이아웃과 같습니다.
-- Preferred modes 시트는 `"Subway"`, `"Bus"`, `"Train"`, `"Ferry"`를 나열합니다. 이전 에뮬레이터 라벨(`"Best route"`, `"All modes"`, `"Depart at ..."`)을 가정하지 말고 화면을 읽어 표시된 칩 라벨과 맞춥니다.
+- 모드 칩은 `"Modes"`로 읽히고(`"All modes"` 아님), 해당 `"Preferred modes"` 시트는 `"Subway"`, `"Bus"`, `"Train"`, `"Ferry"`를 나열합니다. 이전 에뮬레이터 라벨(`"Best route"`, `"All modes"`, `"Depart at ..."`)을 가정하지 말고 화면을 읽어 표시된 칩 라벨과 맞춥니다.
 - 이 실제 휴대폰 확인에서는 칩, 시트, 선택기 탭을 연 뒤 `"Cancel"`으로 나왔으며 변경한 설정을 적용해 다시 읽지는 않았습니다.
 
 ## 보고 전

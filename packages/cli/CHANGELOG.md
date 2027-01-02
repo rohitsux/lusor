@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.2.18] (2027-01-02)
+
+### Security
+
+- **Control-character escaping in formatted class names and resource IDs.** Escaped C0 controls, DEL, C1 controls, `U+2028`, `U+2029`, lone surrogates, and double quotes in bundled `@lusor/format` so an Android WebView element cannot split a formatted screen node across multiple lines. [#531](https://github.com/lusor-ai/lusor/pull/531) by [@AlexAlves87](https://github.com/AlexAlves87).
+- **Exact Android launcher package matching.** Replaced substring launcher checks in the bundled screen guard with an exact allowlist plus cached read-only default-home resolution so unrelated packages cannot bypass foreign-app checks. [#525](https://github.com/lusor-ai/lusor/pull/525) by [@AlexAlves87](https://github.com/AlexAlves87).
+- **Single-pass typed secret redaction.** Replaced the multi-pass self-rewriting loop in bundled `redactSecretsFromString()` with a single pass over the original text that reserves registered markers first. [#536](https://github.com/lusor-ai/lusor/pull/536) by [@AlexAlves87](https://github.com/AlexAlves87).
+
+### Fixed
+
+- **Claude Code local-scope MCP detection in `lusor doctor`.** Inspected `projects[<project root>].mcpServers` in `~/.claude.json` alongside top-level `mcpServers` and reported matched project servers with scope `"local"`. [#426](https://github.com/lusor-ai/lusor/pull/426) by [@noffybtw](https://github.com/noffybtw).
+- **JSON-escaped Android UI text decoding in `parseTree()`.** Decoded JSON string escapes captured from `default` and `full` Android tree lines in bundled `@lusor/local` with a no-backslash fast path and safe fallback while leaving resource IDs undecoded. [#537](https://github.com/lusor-ai/lusor/pull/537) by [@aalok-p](https://github.com/aalok-p) (fixes [#533](https://github.com/lusor-ai/lusor/issues/533)).
+
 ## [0.2.17] (2027-01-02)
 
 ### Fixed

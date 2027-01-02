@@ -91,5 +91,5 @@ Verified on Google Maps 26.50.01.1037654286, Android 15, Realme RMX3750:
 
 - Lusor exposed "Show next" and "Show previous" in the accessibility `desc` field rather than the `text` field.
 - A direct tap using `text: "Show next"` failed because the text selector did not match the description.
-- Prefer `{ desc: "Show next" }` or a fresh snapshot reference because the control label is exposed in the accessibility `desc` field rather than `text`. Inspect a fresh state or screenshot before falling back to coordinates.
-- Always inspect a fresh state or screenshot before using coordinates. Coordinates are device- and layout-specific and must not be reused blindly.
+- Prefer `{ desc: "Show next" }` or a fresh snapshot reference because the control label is exposed in the accessibility `desc` field rather than `text`.
+- Always inspect a fresh state or screenshot before falling back to coordinates. Coordinates are device- and layout-specific and must not be reused blindly.

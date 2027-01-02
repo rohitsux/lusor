@@ -88,7 +88,7 @@ chip before reporting a route the task did not ask to change.
 
 ## Change preferred modes
 
-The modes chip reads "All modes" when every box is checked on older builds; newer builds such as Google Maps 26.49 can use a shorter label such as "Modes" or "Preferred modes". After changes it reads the number of checked options, such as "4 modes [checked]".
+The modes chip reads "All modes" when every box is checked on older builds; newer builds such as Google Maps 26.49 use "Modes". After changes it reads the number of checked options, such as "4 modes [checked]".
 
 1. Tap the modes chip by its visible label with the text selector, for example
    "All modes", "Modes" or "4 modes". The "Preferred modes" sheet opens.
@@ -168,7 +168,7 @@ Verified read-only on a real phone (Samsung SM-S9310, Android 15, Google Maps 26
 
 - On this build, the route preference chip reads `"Filter by"` (not `"Best route"`) and adds `"Earliest arrival"` alongside `"Best route"`, `"Fewer transfers"`, `"Less walking"`, `"Wheelchair accessible"`, and `"Lowest cost"`.
 - The time chip reads `"Leave"` (not `"Depart at <time>"`), while the picker tab resource ids (`departat_button`, `arriveby_button`, `lastavailable_button`) and `"Last available transit"` screen match the emulator layout.
-- The Preferred modes sheet lists `"Subway"`, `"Bus"`, `"Train"`, and `"Ferry"`. Read the screen and match the visible chip labels instead of assuming the older emulator labels (`"Best route"`, `"All modes"`, `"Depart at ..."`).
+- The modes chip reads `"Modes"` (not `"All modes"`), and its `"Preferred modes"` sheet lists `"Subway"`, `"Bus"`, `"Train"`, and `"Ferry"`. Read the screen and match the visible chip labels instead of assuming the older emulator labels (`"Best route"`, `"All modes"`, `"Depart at ..."`).
 - This real-phone check opened the chips, sheets, and picker tabs and exited with `"Cancel"` without applying and reading back a changed setting.
 
 ## Before reporting

@@ -136,3 +136,32 @@ test "screen header and markdown formatting" {
     assert md.starts_with("# Screen | app: com.example.app")
     assert md.contains("[1]<Button /> \"Continue\"  [0,100][1080,200]")
 }
+
+test "class names and resource ids escape control chars quotes and line separators" {
+    let del = std.text.from_scalar(0x007Fu32)
+    let c1 = std.text.from_scalar(0x0085u32)
+    let lsep = std.text.from_scalar(0x2028u32)
+    let psep = std.text.from_scalar(0x2029u32)
+    let nul = std.text.from_scalar(0x0000u32)
+    let node = StructuredNode {
+        stable_id: "esc",
+        class_name: "com.app.Btn\n\r\t${nul}${del}${c1}${lsep}${psep}\"\\ok",
+        resource_id: .Some("com.app:id/btn\"a\nb${del}${lsep}\\c"),
+        bounds: Bounds { left: 0, top: 0, right: 100, bottom: 50 },
+        depth: 0,
+        visibility_pct: 100.0,
+        flags: clickable_flags(),
+    }
+    let nodes: Vec<StructuredNode> = []
+    nodes.push(move node)
+
+    let def = format_elements(nodes, FormatOptions {})
+    assert def.elements == "[1]<Btn\\n\\r\\t\\u0000\\u007f\\u0085\\u2028\\u2029&quot;\\ok id=\"btn&quot;a\\nb\\u007f\\u2028\\c\" />  [0,0][100,50]"
+
+    let cmp = format_screen_compact(nodes)
+    assert cmp.elements == "[1] Btn\\n\\r\\t\\u0000\\u007f\\u0085\\u2028\\u2029&quot;\\ok @50,25"
+
+    let full = format_elements(nodes, FormatOptions { verbosity: Verbosity.Full, only: OnlyFilter.All })
+    assert full.elements.contains("class=\"com.app.Btn\\n\\r\\t\\u0000\\u007f\\u0085\\u2028\\u2029&quot;\\ok\"")
+    assert full.elements.contains("id=\"btn&quot;a\\nb\\u007f\\u2028\\c\"")
+}

@@ -15,7 +15,7 @@ bundle_id: com.google.ios.youtube
 - 검색은 오른쪽 상단의 돋보기 아이콘입니다. 검색어를 입력하고 Enter를 누릅니다.
 - Android에서는 태블릿의 Filter 버튼과 읽기 전용 재생목록 메뉴 확인 방법을 위해, 그리고 검색 필터를 적용하거나, Sponsored 결과를 건너뛰거나, 채널의 Videos 탭을 정렬하거나, 제작자 재생목록의 내용을 확인하기 전에 [references/android-search-and-filters.ko.md](references/android-search-and-filters.ko.md)를 읽습니다.
 - iPhone에서 4개 탭 피벗 바, Apply 버튼이 없는 전체 화면 Search filters, 입력 후 공백 누락 검증, 일시적인 접근성 라벨 저하를 확인하기 전에 [references/ios-search-and-filters.ko.md](references/ios-search-and-filters.ko.md)를 읽습니다.
-- You 탭에는 채널 헤더, History 목록, 그 아래의 Library 선반(Courses, Music, Playlists, Downloaded, Recent), Settings, 계정 전환기가 있습니다. 넓은 가로 화면에서는 탭이 History로 열리고 Library 선반은 접힌 아래쪽에 있으며, 칩은 설명만 있는 view 노드입니다. 라이브러리 칩을 탭하거나, You에서 재생목록을 열거나, Settings 스위치를 전환하거나, 알림을 읽거나, 동영상 페이지에서 Share를 사용하기 전에 [references/android-library-settings-and-share.ko.md](references/android-library-settings-and-share.ko.md)를 읽습니다.
+- You 탭에는 계정 전환기, History, 라이브러리 항목, Settings가 있습니다. Android에서는 Library 선반(Courses, Music, Playlists, Downloaded, Recent)이 History 아래에 있으며(넓은 가로 화면에서는 접힌 아래쪽), 칩은 설명만 있는 view 노드입니다. Android에서 라이브러리 칩을 탭하거나, You에서 재생목록을 열거나, Settings 스위치를 확인하거나 전환하거나, 알림을 읽거나, Share를 사용하기 전에 [references/android-library-settings-and-share.ko.md](references/android-library-settings-and-share.ko.md)를 읽습니다.
 
 ## 동영상 시청
 - 결과의 썸네일이나 제목을 탭해 플레이어를 엽니다. Android 21.51.x에서는 제목 아래에 @handle, 축약 조회수, 좋아요, 업로드 경과 시간, "more"가 한 줄로 배치되고, 그 아래 채널 행에 Subscribe, 엄지 위, Dislike, Share, Ask Gemini(en-IN 등 일부 로케일에서는 "Ask"로 표시), 더보기 메뉴 "More actions"(Save는 "More actions" 안에 있음)가 이어집니다.
