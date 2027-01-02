@@ -39,6 +39,18 @@ Results for one name can differ only by address, and they are not always in the 
 
 The map itself puts every nearby label in the tree as a plain view, dozens of them, named after shops, squares, bridges and restaurants. They are not results and not the selection. Read results only from the result cells.
 
+## Searching a category is not searching a place
+A category term behaves differently from a name, and with Location Services declined it returns no places at all. Searching `coffee` gave two rows, `Coffee, Search Nearby` and `Coffee Shops, Search Nearby`, and nothing else. Those are actions, not results.
+
+Taking one does work, but `Search Nearby` means near the region the map is showing, not near the phone. After an earlier search had moved the map to Rome, the coffee search returned Rome cafes. Read the map's region before reporting anything as nearby, and say which place the results are near rather than implying they are local.
+
+The results that come back are labelled differently from a place search, so a parser written for one fails on the other:
+
+- place search: `Eiffel Tower, 5 Avenue Anatole France, Paris`, which is name, street and city
+- category search: `The Coffee, Coffee Shop, Rome, Open till 8:30 PM, 100%`, which is name, then category and city, then opening hours and rating
+
+The real separators there are middle dots rather than commas, and the spacing around them is not regular, so split on the separators and read each part. The rows are the same `Maps.PlaceTableViewCell` as before, each wrapping a button named `SearchResultView`, and the same results are also drawn on the map as plain views.
+
 ## Reading a place
 
 `Card controller` carries the sheet state as its value, `Half screen` or `Expanded`. Tap it to expand before reading the details.
