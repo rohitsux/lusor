@@ -230,6 +230,7 @@ class Lusor(_Resources):
             started.id,
             AGENT_ENDS,
             "get_agent_status",
+            workspace_id,
             poll_interval,
             timeout,
         )
@@ -331,6 +332,7 @@ class Lusor(_Resources):
             id,
             SCRAPE_ENDS,
             "get_scrape_status",
+            workspace_id,
             poll_interval,
             timeout,
         )
@@ -488,6 +490,7 @@ class Lusor(_Resources):
             started.id,
             SCRAPE_ENDS,
             "get_crawl_status",
+            workspace_id,
             poll_interval,
             timeout,
         )
@@ -692,6 +695,7 @@ class Lusor(_Resources):
             started.id,
             AGENT_ENDS,
             "get_interact_status",
+            workspace_id,
             poll_interval,
             timeout,
         )
@@ -764,16 +768,22 @@ class Lusor(_Resources):
             response = self._read(
                 lambda rest: _me(rest, deadline), deadline, timed_out
             )
-            workspace = (
-                response.get("data", {}).get("workspaceId")
-                if isinstance(response, dict)
-                else None
-            )
-            if not workspace:
+            data = response.get("data") if isinstance(response, dict) else None
+            workspace = data.get("workspaceId") if isinstance(data, dict) else None
+            if workspace is None or workspace == "":
                 raise LusorError(
                     "device() needs an API key that belongs to one workspace, and GET /v1/me named none."
                 )
-            self._workspace_id = UUID(workspace)
+            if not isinstance(workspace, str):
+                raise LusorError(
+                    f"GET /v1/me returned a non-string workspaceId: {type(workspace).__name__}"
+                )
+            try:
+                self._workspace_id = UUID(workspace)
+            except ValueError:
+                raise LusorError(
+                    f"GET /v1/me returned an invalid workspaceId: {workspace[:100]!r}"
+                ) from None
         return self._workspace_id
 
     def _send(self, request: Callable[[], _Response[_T]]) -> _T:
@@ -821,10 +831,12 @@ class Lusor(_Resources):
                 attempt += 1
                 if error.status_code not in READ_RETRY_STATUSES or attempt == attempts:
                     raise
-                pause = _retry_after(error.headers) or 2.0 ** (attempt - 1)
+                retry_after = _retry_after(error.headers)
+                pause = 2.0 ** (attempt - 1) if retry_after is None else retry_after
                 if deadline is not None and time.monotonic() + pause >= deadline:
                     raise timed_out() from error
-                time.sleep(pause)
+                if pause > 0:
+                    time.sleep(pause)
 
     def _wait(
         self,
@@ -832,13 +844,15 @@ class Lusor(_Resources):
         task_id: str,
         ends: frozenset[str],
         read_with: str,
+        workspace_id: str | UUID | None,
         poll_interval: float,
         timeout: float,
     ) -> _Status:
         interval = max(poll_interval, 1)
         deadline = time.monotonic() + timeout if timeout > 0 else None
         last: str | None = None
-        read_again = f"read it with {read_with}({task_id!r})."
+        workspace = "" if workspace_id is None else f", workspace_id='{workspace_id}'"
+        read_again = f"read it with {read_with}({task_id!r}{workspace})."
 
         def timed_out() -> LusorTimeoutError:
             return LusorTimeoutError(
