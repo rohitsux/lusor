@@ -8,6 +8,15 @@
       "device": "Samsung SM-A166P",
       "os_version": "Android 15",
       "app_version": "458.0.0.0.152"
+    },
+    {
+      "date": "2027-01-02",
+      "result": "pass",
+      "task": "Human-guided phone-cli evaluation: open Saved, retrieve two distinct saved reels, expand a truncated caption and verify creator and saved status without modifying content",
+      "platform": "android",
+      "device": "Samsung SM-G935F",
+      "os_version": "Android 8.0.0",
+      "app_version": "460.0.0.45.74"
     }
   ]
 }
