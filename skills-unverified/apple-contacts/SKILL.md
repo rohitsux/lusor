@@ -38,5 +38,23 @@ So a person can have several numbers that differ only by their label. If the tas
 
 `Contact Photo & Poster` is a row like any other and is not a detail.
 
+## Creating one, and the trap in the editor
+
+`Add` is a button at the bottom right of the list, not in the bar at the top. The sheet it opens is named `New Contact` and has `Done` and a lowercase `close`, and its text fields carry the human field names as identifiers: `First name`, `Last name` and `Company`. `add phone` and `add email` are rows, each with its own insert button.
+
+`Done` saves and opens the new contact's card rather than returning to the list, so verify there and use the back button if the list is what you need.
+
+The trap is further down that editor. A row that has not been scrolled into view is reported as a plain text element with a frame at the origin, `[0, 0, width, height]`, rather than where it would sit. Tapping one by ref reports ok and sends the tap to the top left corner of the screen, so nothing happens and nothing says so. Scrolling the same row into view turns it into a cell with a real frame:
+
+    before scrolling   StaticText  "add to list"      [0, 0, 286, 21]
+    after scrolling    Cell        "add to list"      [20, 867, 362, 51]
+    before scrolling   StaticText  "Delete Contact"   [0, 0, 330, 25]
+    after scrolling    Cell        "Delete Contact"   [20, 750, 362, 55]
+
+So treat a frame at the origin as a row that is not on screen yet, not as something to tap.
+
+## Deleting
+Ask first; this is not reversible from the app. Scroll `Delete Contact` into view, tap the cell, and a confirmation appears carrying a button with the same name. Two elements then share that name, so confirm by ref rather than by a text selector.
+
 ## The back button reports itself as covered
 On a card, the button back to the list is reported `occluded by` the toolbar it sits in, because the toolbar is later in the tree and contains the button's centre. It is not covered: tapping it by ref returns to the list normally. Ignore that marker here rather than looking for another way out.
