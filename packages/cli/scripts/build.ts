@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { chmodSync, copyFileSync, cpSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { builtinModules } from "node:module";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import type { BunPlugin } from "bun";
 
 const root = join(import.meta.dir, "..");
@@ -30,7 +30,7 @@ const portableSource: BunPlugin = {
   setup(build) {
     build.onLoad({ filter: /\.ts$/ }, async ({ path }) => {
       const text = (await Bun.file(path).text()).replaceAll("__dirname", "import.meta.dirname");
-      return { contents: path.endsWith("/lusor-local.ts") ? text.replaceAll("lusor-local", "lusor") : text, loader: "ts" };
+      return { contents: basename(path) === "lusor-local.ts" ? text.replaceAll("lusor-local", "lusor") : text, loader: "ts" };
     });
   },
 };
