@@ -560,6 +560,29 @@ fn is_ios_opaque_overlay_class(class: &str) -> bool {
         || short.eq_ignore_ascii_case("UITabBar")
 }
 
+/// Returns `true` for iOS list-row classes (`Cell`, `UITableViewCell`, `UICollectionViewCell`).
+fn is_ios_list_cell_class(class: &str) -> bool {
+    let short = normalize_ios_class_name(class);
+    short.eq_ignore_ascii_case("Cell")
+        || short.eq_ignore_ascii_case("UITableViewCell")
+        || short.eq_ignore_ascii_case("UICollectionViewCell")
+}
+
+/// Returns `true` when an iOS list row must not occlude an earlier non-row control.
+///
+/// Rows scroll underneath navigation bars, tab bars and toolbars rather than painting above
+/// them, but AX compression drops those unlabeled bar wrappers, so the row is the only element
+/// left and paint order alone makes it look like the one on top. Rows still occlude each other.
+fn ios_cell_cannot_occlude(
+    platform: OcclusionPlatform,
+    candidate_class: &str,
+    later_class: &str,
+) -> bool {
+    platform == OcclusionPlatform::Ios
+        && is_ios_list_cell_class(later_class)
+        && !is_ios_list_cell_class(candidate_class)
+}
+
 fn is_ios_excluded_container_class(class: &str) -> bool {
     let short = normalize_ios_class_name(class);
     short.eq_ignore_ascii_case("Other")
@@ -720,7 +743,8 @@ fn occluder_rank(
 /// layers (1 px tolerance), full-screen backdrop scrims, transparent system bar chrome, unlabeled
 /// non-interactive wrappers, plain Android views with only a resource id, non-interactive Android
 /// layout containers other than side drawer panels, non-interactive plain Android `TextView`
-/// labels, and transparent pass-through iOS containers. On iOS, clear opaque bars and overlays
+/// labels, transparent pass-through iOS containers, and iOS list rows over earlier
+/// non-row controls. On iOS, clear opaque bars and overlays
 /// (`Toolbar`, `NavigationBar`, `TabBar`, `Alert`, `Sheet`) and interactive controls count as
 /// occluders.
 /// When multiple overlays cover the center, prefers the smallest-area interactive match
@@ -743,6 +767,9 @@ pub fn occluded_by_later_element(
             continue;
         };
         if !later_meta.can_occlude || !later_meta.rect.contains_point(cx, cy) {
+            continue;
+        }
+        if ios_cell_cannot_occlude(platform, &el.class, &later.class) {
             continue;
         }
         if later_meta
@@ -792,13 +819,16 @@ pub fn compute_occluders(
             if !later.can_occlude || !later.rect.contains_point(cx, cy) {
                 continue;
             }
+            let j = idx + 1 + offset;
+            if ios_cell_cannot_occlude(platform, &elements[idx].class, &elements[j].class) {
+                continue;
+            }
             if later
                 .rect
                 .is_contained_within(el_meta.rect, OCCLUSION_CONTAINMENT_TOLERANCE_PX)
             {
                 continue;
             }
-            let j = idx + 1 + offset;
             let is_better = best.is_none_or(|(b_int, b_area, b_j)| {
                 occluder_rank(later.interactive, later.rect.area, j)
                     > occluder_rank(b_int, b_area, b_j)
@@ -7446,6 +7476,63 @@ mod tests {
     }
 
     #[test]
+    fn occluded_by_later_element_skips_ios_list_rows_over_earlier_controls() {
+        // Settings > Accessibility on an iPhone 17 Pro Simulator (iOS 26.5, 402x874), scrolled
+        // down. The row has scrolled under the navigation bar, and AX compression drops the
+        // unlabeled bar wrapper, so the row is the only element left and it contains the back
+        // button's center. The back button is tappable and must not be reported as covered.
+        let screen = Some((402.0, 874.0));
+        let elements = vec![
+            sample_el("Settings", None, None, "Button", [16, 62, 44, 44]),
+            sample_el(
+                "Accessibility",
+                None,
+                None,
+                "StaticText",
+                [151, 72, 100, 25],
+            ),
+            sample_el("Display & Text Size", None, None, "Cell", [20, 70, 362, 57]),
+        ];
+        let expected = vec![None, None, None];
+        assert_eq!(compute_occluders(&elements, screen), expected);
+        for (idx, exp) in expected.iter().enumerate() {
+            assert_eq!(occluded_by_later_element(&elements, screen, idx), *exp);
+        }
+
+        // One row still occludes another, so a sticky or overlapping row keeps working.
+        for cls in ["Cell", "XCUIElementTypeCell"] {
+            let rows = vec![
+                sample_el("Underlying Row", None, None, cls, [20, 70, 362, 57]),
+                sample_el("Sticky Row", None, None, cls, [20, 80, 362, 57]),
+            ];
+            assert_eq!(
+                compute_occluders(&rows, screen),
+                vec![Some(1), None],
+                "expected {cls} to still occlude another row"
+            );
+            assert_eq!(occluded_by_later_element(&rows, screen, 0), Some(1));
+        }
+
+        // The gate is iOS only. The same geometry with an Android candidate still reports the
+        // row as an occluder, so dropping the platform check would fail here.
+        let mut android_row =
+            sample_el("Display & Text Size", None, None, "Cell", [20, 70, 362, 57]);
+        android_row.clickable = true;
+        let android = vec![
+            sample_el(
+                "Back",
+                None,
+                None,
+                "android.widget.ImageButton",
+                [16, 62, 44, 44],
+            ),
+            android_row,
+        ];
+        assert_eq!(compute_occluders(&android, screen)[0], Some(1));
+        assert_eq!(occluded_by_later_element(&android, screen, 0), Some(1));
+    }
+
+    #[test]
     fn occluded_by_later_element_detects_ios_nav_bar_tab_bar_alert_and_sheet_overlays() {
         let screen = Some((393.0, 852.0));
 
@@ -7537,7 +7624,6 @@ mod tests {
             "TextField",
             "XCUIElementTypeSecureTextField",
             "SearchField",
-            "XCUIElementTypeCell",
             "SegmentedControl",
         ];
         for cls in interactive_classes {
@@ -7555,6 +7641,29 @@ mod tests {
                 Some(1),
                 "expected single-element check for {cls} to match"
             );
+        }
+
+        // A list row is deliberately not in that sweep. Rows scroll underneath bar chrome
+        // rather than painting above it, so they never occlude an earlier non-row control.
+        for cls in [
+            "Cell",
+            "XCUIElementTypeCell",
+            "UITableViewCell",
+            "UICollectionViewCell",
+        ] {
+            // clickable, so the row would occlude on its own merits without the exemption
+            let mut row = sample_el("Row", None, None, cls, [20, 290, 260, 64]);
+            row.clickable = true;
+            let elements = vec![
+                sample_el("Target", None, None, "Button", [50, 300, 200, 44]),
+                row,
+            ];
+            assert_eq!(
+                compute_occluders(&elements, screen),
+                vec![None, None],
+                "expected iOS list row {cls} not to occlude an earlier control"
+            );
+            assert_eq!(occluded_by_later_element(&elements, screen, 0), None);
         }
     }
 
