@@ -2331,7 +2331,8 @@ fn spoken_duration_len(chars: &[char]) -> Option<(usize, bool)> {
 ///
 /// A spoken duration counts only when it is given to the second, because `arrives in 15 minutes`
 /// is a fact about the screen and not a clock.
-fn text_without_clocks(text: &str) -> Option<String> {
+#[must_use]
+pub fn text_without_clocks(text: &str) -> Option<String> {
     let chars: Vec<char> = text.chars().collect();
     let mut clocks = String::with_capacity(text.len());
     let mut spoken = String::with_capacity(text.len());
@@ -2380,6 +2381,55 @@ fn same_text_ignoring_clocks(a: Option<&str>, b: Option<&str>) -> bool {
     a.and_then(text_without_clocks)
         .zip(b.and_then(text_without_clocks))
         .is_some_and(|(a, b)| a == b)
+}
+
+/// Whether the text at `frame` says which item a control at `target` acts on: it sits on the same
+/// line as the control, or inside one small row or card together with it.
+///
+/// Such text is compared exactly even when it looks like a running clock, because a list of alarms,
+/// calls or messages can differ between rows only by a time. A `target` taller than a quarter of
+/// the screen is a surface rather than a row, as a video player is, and has no row.
+fn shares_target_row(
+    elements: &[InteractElement],
+    frame: Frame,
+    target: Frame,
+    screen: ScreenSize,
+) -> bool {
+    let max_height = i64::from(screen.height) / 4;
+    let [_, top, _, height] = frame.map(i64::from);
+    let [_, target_top, _, target_height] = target.map(i64::from);
+    if target_height > max_height {
+        return false;
+    }
+    let center = top + height / 2;
+    let target_center = target_top + target_height / 2;
+    let same_line = height <= max_height
+        && ((target_top..target_top + target_height).contains(&center)
+            || (top..top + height).contains(&target_center));
+    let max_card = max_height.min(target_height * 3);
+    same_line
+        || elements.iter().any(|card| {
+            i64::from(card.frame[3]) <= max_card
+                && frame_contains(card.frame, frame)
+                && frame_contains(card.frame, target)
+        })
+}
+
+/// Whether `a` still reads exactly as `b` does, wherever it names the row of the target.
+fn row_text_unchanged(
+    restored: &SnapshotScreen,
+    a: &InteractElement,
+    b: &InteractElement,
+    target: Option<Frame>,
+) -> bool {
+    if opt_str_eq(a.text.as_deref(), b.text.as_deref())
+        && opt_str_eq(a.desc.as_deref(), b.desc.as_deref())
+    {
+        return true;
+    }
+    !target.zip(restored.size).is_some_and(|(target, screen)| {
+        shares_target_row(&restored.elements, a.frame, target, screen)
+    })
 }
 
 /// Compares one element of the saved snapshot with its live counterpart.
@@ -2479,7 +2529,9 @@ fn is_hybrid_vision_snapshot_continuous(
         match (restored_native.next(), live_native.next()) {
             (None, None) => break,
             (Some((orig_idx, a)), Some(b)) => {
-                if !elements_match_for_continuity(a, b, orig_idx == target_idx, 1) {
+                if !elements_match_for_continuity(a, b, orig_idx == target_idx, 1)
+                    || !row_text_unchanged(restored, a, b, target_frame)
+                {
                     return false;
                 }
                 native_ax_count += 1;
@@ -2615,7 +2667,9 @@ fn is_snapshot_continuous(
         match (restored_iter.next(), live_iter.next()) {
             (None, None) => return true,
             (Some((orig_idx, a)), Some(b)) => {
-                if !elements_match_for_continuity(a, b, orig_idx == target_idx, 1) {
+                if !elements_match_for_continuity(a, b, orig_idx == target_idx, 1)
+                    || !row_text_unchanged(restored, a, b, target_frame)
+                {
                     return false;
                 }
             }
@@ -5909,6 +5963,99 @@ mod tests {
         let err = tap_after_change(Platform::Android, &bar(12.0, 225.0), &bar(0.0, 90.0), "e1")
             .expect_err("a different track is a different screen");
         assert!(matches!(err, InteractError::StaleRef(_)));
+    }
+
+    /// Saves `before`, then taps `target` on a screen that has become `after`.
+    fn tap_across_screens(
+        before: Vec<InteractElement>,
+        after: Vec<InteractElement>,
+        target: &str,
+    ) -> bool {
+        let mut turn1 = InteractEngine::new(MockBackend::new(Platform::Android, before));
+        let saved = turn1.state().expect("turn1 state");
+        let mut turn2 = InteractEngine::new(MockBackend::new(Platform::Android, after));
+        turn2.restore_persisted(saved.seq, Some(saved));
+        let result = turn2.tap(&Target::Ref {
+            r#ref: target.to_string(),
+            seq: Some(1),
+        });
+        let tapped = turn2
+            .backend()
+            .calls
+            .iter()
+            .any(|call| matches!(call, Call::Tap(_)));
+        assert_eq!(tapped, result.is_ok(), "a stale ref must never be tapped");
+        tapped
+    }
+
+    fn view(text: &str, class: &str, frame: Frame) -> InteractElement {
+        sample_el(text, None, None, class, frame)
+    }
+
+    #[test]
+    fn rejects_refs_when_the_time_naming_the_row_changed() {
+        let row = |time: &str| {
+            vec![
+                view(time, "android.widget.TextView", [40, 300, 600, 60]),
+                view("Delete", "android.widget.Button", [800, 270, 240, 120]),
+            ]
+        };
+        assert!(!tap_across_screens(row("7:00"), row("6:00"), "e1"));
+        assert!(!tap_across_screens(row("19:05"), row("18:40"), "e1"));
+    }
+
+    #[test]
+    fn rejects_refs_when_the_time_on_the_same_card_changed() {
+        let card = |time: &str| {
+            vec![
+                view("", "android.widget.LinearLayout", [0, 200, 1080, 300]),
+                view(time, "android.widget.TextView", [40, 220, 600, 100]),
+                view("Delete", "android.widget.Button", [800, 360, 240, 120]),
+            ]
+        };
+        assert!(!tap_across_screens(card("7:00"), card("6:00"), "e2"));
+    }
+
+    #[test]
+    fn rejects_refs_when_the_time_inside_a_tapped_row_changed() {
+        let row = |time: &str| {
+            let mut whole = view("", "android.widget.LinearLayout", [0, 270, 1080, 140]);
+            whole.clickable = true;
+            vec![
+                whole,
+                view(time, "android.widget.TextView", [40, 310, 600, 60]),
+            ]
+        };
+        assert!(!tap_across_screens(row("7:00"), row("6:00"), "e0"));
+    }
+
+    #[test]
+    fn keeps_refs_usable_while_a_countdown_runs_on_its_own_line() {
+        let form = |left: &str| {
+            vec![
+                view("", "android.widget.LinearLayout", [0, 0, 1080, 2000]),
+                view(left, "android.widget.TextView", [40, 600, 600, 60]),
+                view("Continue", "android.widget.Button", [40, 900, 1000, 120]),
+            ]
+        };
+        assert!(tap_across_screens(
+            form("Resend code in 00:29"),
+            form("Resend code in 00:24"),
+            "e2"
+        ));
+    }
+
+    #[test]
+    fn keeps_refs_usable_on_a_full_screen_surface_while_its_timer_runs() {
+        let player = |at: &str| {
+            let mut surface = view("", "android.view.View", [0, 0, 1080, 2000]);
+            surface.clickable = true;
+            vec![
+                surface,
+                view(at, "android.widget.TextView", [40, 970, 200, 60]),
+            ]
+        };
+        assert!(tap_across_screens(player("1:02"), player("1:05"), "e0"));
     }
 
     #[test]
