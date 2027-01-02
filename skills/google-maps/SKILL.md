@@ -21,6 +21,7 @@ bundle_id: com.google.Maps
 - **Search results occlusion.** After a search, the results sheet over the map is often reported as occluded (refs show `[occluded by eNNN]`), and the place names inside the result cards may be missing from the snapshot, so tapping a result by its text can return `not_found` even though the card is visible. Take a `phone screenshot` and tap the visible card by coordinates, or tap "View map" when it is offered to reveal map pins. Do not assume an occluded ref is tappable.
 - **Save-to-lists requires sign-in.** On a signed-out device, tapping "Save [place] to lists" on a place sheet opens an "Add account" dialog. Cancel it and do not sign in unless the task explicitly asks. Stop and ask the person if signing in is needed.
 - **Directions sign-in nag.** On a signed-out device, the directions screen may show an occluded "Sign in" button. It does not block viewing routes; ignore it unless the task needs saved routes.
+- On a real Android 16 phone, read [references/android-16-real-phone-place-and-directions.md](references/android-16-real-phone-place-and-directions.md) when Maps reopens on a directions screen or place card from an earlier session, a place sheet has no Overview, Reviews or Photos tabs, background nodes stay in the tree marked occluded, or tapping Directions by its description fails with `ambiguous_match`.
 
 ## Searching
 1. Tap "Search here", type the place name, and press Enter.
@@ -51,6 +52,7 @@ bundle_id: com.google.Maps
 
 ## Reference guides
 - [Android quirks: occlusion, save sign-in gate](references/android-quirks.md): Android-specific watchouts observed during evaluation.
+- [references/android-16-real-phone-place-and-directions.md](references/android-16-real-phone-place-and-directions.md): real Android 16 phone findings for a restored directions screen on launch, the place sheet without Overview, Reviews or Photos tabs, occluded background nodes, duplicate Save and Share nodes and an ambiguous Directions tap.
 - [Older Android layout and slow screen recovery](references/android-old-layout-recovery.md): read when a search hint fails selection, a screen transition interrupts the tree, Reviews is hidden behind tabs, or multi-stop distance needs verification.
 - [Read reviews on Android](references/android-reviews.md) before searching inside one place's reviews, sorting them or changing topics. A previous topic can stay active across sorts.
 - [Wheelchair access on Android](references/wheelchair-access.md) explains how to check entrances, parking and toilets when comparing venues.
