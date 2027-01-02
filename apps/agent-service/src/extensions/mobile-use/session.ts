@@ -67,7 +67,7 @@ import { createGuardedPhoneDriver } from "../../device-driver-factory.js";
 import { mapShotImage } from "../../map-shot.js";
 import {
   ANDROID_LOCK_CHECK, androidPermissionPromptSurfaceFromNodes, isAndroidPermissionPromptSurface,
-  isSystemSurface, nodesHaveSystemUi, parseAndroidLockScreenAnswer,
+  nodesHaveSystemUi, parseAndroidLockScreenAnswer,
   SCREENSHOT_EXPOSURE_ERROR, SEND_CHECKED_TOOLS, SYSTEM_UI,
   type AndroidLockJudgment, type GuardedPhoneDriver, type ScreenActionRequest,
 } from "../../screen-guard.js";
@@ -248,6 +248,7 @@ async function createSession(
       sessionId: config.session_id,
       ownAndroid: Boolean(config.own_android),
       deviceShell: Boolean(config.device_shell),
+      targetUserId: config.target_user_id,
       mechanicalRun,
       byokVision,
       byokScreen,
@@ -390,7 +391,7 @@ async function createSession(
     const early = armed?.launched !== undefined && id === armed.before && id !== armed.launched;
     if (armed && armed === broughtBy && !early) {
       broughtBy = null;
-      if (id !== armed.before && !isSystemSurface(id) && !taskApps.has(id)) {
+      if (id !== armed.before && !driver.isSystemSurface(id) && !taskApps.has(id)) {
         addTaskApp(id);
         console.info(`[foreign-app] ${JSON.stringify({ session_id: config.session_id, brought_forward: id, before: armed.before })}`);
       }

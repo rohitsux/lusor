@@ -1,5 +1,6 @@
 import { formatElements, type StructuredNode } from "@lusor/format";
 import type { JevAnswer, JevImage, JevQuestion } from "@lusor/local/checker";
+import { readDefaultHome } from "@lusor/local/default-home";
 import {
   foregroundId,
   type CaptureOutcome,
@@ -72,6 +73,17 @@ export const ANDROID_PERMISSION_PROMPT_SURFACES: ReadonlySet<string> = new Set([
 const SYSTEM_SURFACES: ReadonlySet<string> = new Set([
   "android", "com.android.systemui", ...ANDROID_PERMISSION_PROMPT_SURFACES,
   "com.android.intentresolver", "com.android.gms",
+]);
+
+const KNOWN_LAUNCHERS: ReadonlySet<string> = new Set([
+  "com.android.launcher", "com.android.launcher3", "com.google.android.apps.nexuslauncher",
+  "com.sec.android.app.launcher", "com.miui.home", "com.mi.android.globallauncher", "com.huawei.android.launcher",
+  "com.oppo.launcher", "net.oneplus.launcher", "com.motorola.launcher3", "com.nothing.launcher", "com.bbk.launcher2",
+  "com.sonyericsson.home", "com.sonymobile.home", "com.asus.launcher", "com.htc.launcher", "com.lge.launcher2",
+  "com.zui.launcher", "com.transsion.hilauncher", "com.transsion.XOSLauncher",
+  "com.teslacoilsw.launcher", "com.microsoft.launcher", "com.actionlauncher.playstore", "bitpit.launcher",
+  "ginlemon.flowerfree", "app.lawnchair.play", "ch.deletescape.lawnchair.plah", "fr.neamar.kiss",
+  "de.mm20.launcher2.release",
 ]);
 
 export type AndroidLockJudgment = "locked" | "unlocked" | "uncertain";
@@ -183,8 +195,22 @@ export function parseAndroidLockScreenAnswer(answers: Record<string, JevAnswer>)
   return "uncertain";
 }
 
+/** Stops waiting for `work` when `signal` aborts. The work itself goes on for whoever else shares it. */
+async function untilAborted(work: Promise<void>, signal: AbortSignal | undefined): Promise<void> {
+  if (!signal) return work;
+  signal.throwIfAborted();
+  let onAbort = (): void => undefined;
+  const aborted = new Promise<never>((_resolve, reject) => { onAbort = () => reject(signal.reason); });
+  signal.addEventListener("abort", onAbort, { once: true });
+  try {
+    await Promise.race([work, aborted]);
+  } finally {
+    signal.removeEventListener("abort", onAbort);
+  }
+}
+
 export function isLauncher(id: string): boolean {
-  return /launcher|\.home$/.test(id) && !id.startsWith("ai.lusor.");
+  return KNOWN_LAUNCHERS.has(id);
 }
 
 export function isSystemSurface(id: string): boolean {
@@ -354,6 +380,7 @@ export interface ScreenGuardConfig {
   sessionId: string;
   ownAndroid: boolean;
   deviceShell: boolean;
+  targetUserId?: number | null;
   mechanicalRun: boolean;
   byokVision: boolean;
   byokScreen: boolean;
@@ -403,6 +430,8 @@ export interface GuardedPhoneDriver {
   clearToolSendApproval(callId: string): void;
   noteIosTreeRead(tree: string): void;
   resetForeignRefusals(): void;
+  /** `isSystemSurface`, plus this phone's default home app once it has answered. */
+  isSystemSurface(id: string): boolean;
 
   readonly hasOpenIntent: boolean;
   readonly hasPageMotion: boolean;
@@ -451,6 +480,14 @@ export function createGuardedScreenDriver(raw: PresenceDriver, cfg: ScreenGuardC
   const gated = gatedDriver(raw, cfg.readModeFor, cfg.onRead);
   let appUnderSurface = "";
   let foreignRefusals = 0;
+  let defaultHome: string | null = null;
+  let homeLookup: Promise<void> | undefined;
+  /** Without a device shell nothing is asked, and only the known launchers count. */
+  const lookUpDefaultHome = (): Promise<void> => homeLookup ??= !cfg.deviceShell ? Promise.resolve() : readDefaultHome(raw, cfg.targetUserId).then((id) => {
+    defaultHome = id;
+    console.info(`[default-home] ${JSON.stringify({ session_id: cfg.sessionId, home: id })}`);
+  });
+  const isSurface = (id: string): boolean => isSystemSurface(id) || id === defaultHome;
   const approvedToolCalls = new Set<string>();
 
   async function captureInternalLockImage(timedSignal: AbortSignal, parentSignal?: AbortSignal): Promise<JevImage | null> {
@@ -695,6 +732,7 @@ export function createGuardedScreenDriver(raw: PresenceDriver, cfg: ScreenGuardC
     signal?: AbortSignal,
     frontAsked?: string,
   ): Promise<{ refusal: string | null; liveFront?: string }> {
+    if (cfg.ownAndroid && !cfg.mechanicalRun) void lookUpDefaultHome();
     if (!cfg.ownAndroid || cfg.mechanicalRun || !FOREIGN_APP_VERBS.has(verb) || leavesApp(verb, params)) {
       return { refusal: null, liveFront: frontAsked };
     }
@@ -722,8 +760,9 @@ export function createGuardedScreenDriver(raw: PresenceDriver, cfg: ScreenGuardC
       };
     }
     const front = asked || cfg.knownApp();
-    if (front && !isSystemSurface(front)) appUnderSurface = front;
-    const app = front && isSystemSurface(front) ? appUnderSurface : front;
+    if (front && !isSurface(front) && !cfg.hasTaskApp(front)) await untilAborted(lookUpDefaultHome(), signal);
+    if (front && !isSurface(front)) appUnderSurface = front;
+    const app = front && isSurface(front) ? appUnderSurface : front;
     if (app && !cfg.hasTaskApp(app)) cfg.maybeAcceptTaskStartApp(app);
     if (!app || cfg.hasTaskApp(app)) {
       foreignRefusals = 0;
@@ -947,6 +986,7 @@ export function createGuardedScreenDriver(raw: PresenceDriver, cfg: ScreenGuardC
     clearToolSendApproval: (callId) => { approvedToolCalls.delete(callId); },
     noteIosTreeRead: () => {},
     resetForeignRefusals: () => { foreignRefusals = 0; },
+    isSystemSurface: isSurface,
 
     get hasOpenIntent() { return typeof raw.openIntent === "function"; },
     get hasPageMotion() { return typeof raw.pageMotion === "function"; },

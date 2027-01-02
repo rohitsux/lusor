@@ -881,6 +881,24 @@ describe("AdbDriver.deviceDetails", () => {
   });
 });
 
+describe("AdbDriver default home", () => {
+  const QUERY = "cmd package resolve-activity --brief --user current -a android.intent.action.MAIN -c android.intent.category.HOME";
+
+  test("runs the default-home query", async () => {
+    const { driver: stub, readCalls } = makeArgvAdbStub("adb-default-home", "printf 'com.example.desktop/.Main\\n'");
+    expect(await stub.channelShell(QUERY)).toEqual({ answered: true, reply: { success: true, output: "com.example.desktop/.Main\n" } });
+    expect(readCalls()).toEqual([["-s", "emulator-5554", "shell", ...QUERY.split(" ")]]);
+  });
+
+  test.each([`${QUERY}; reboot`, `${QUERY}\nreboot`, QUERY.replace("current", "$(id)"), QUERY.replace("HOME", "LAUNCHER"), "cmd package list packages"])(
+    "refuses anything else: %p",
+    async (command) => {
+      expect(await driver.channelShell(command)).toMatchObject({ answered: false, status: 501 });
+      expect(calls()).toEqual([]);
+    },
+  );
+});
+
 describe("AdbDriver app launch", () => {
   const makeLaunchStub = makeArgvAdbStub;
 

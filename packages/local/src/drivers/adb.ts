@@ -17,6 +17,7 @@ import {
   isAndroidPermissionPrompt,
 } from "../device-driver.js";
 import { boundedStreamPull, pinnedFileConfinement } from "../file-confinement.js";
+import { DEFAULT_HOME_QUERY } from "../default-home.js";
 import { LAUNCHABLE_APPS_COMMAND } from "../launchable-apps.js";
 import {
   buildAmStartArgs, CLIPBOARD_MAX_BYTES, decodeFileBase64, DEVICE_FILE_MAX_BYTES, isCanonicalBase64,
@@ -943,8 +944,13 @@ export class AdbDriver implements DeviceDriver {
   }
 
   async channelShell(command: string, signal?: AbortSignal): Promise<ChannelShellOutcome> {
+    const home = DEFAULT_HOME_QUERY.exec(command);
+    if (home) {
+      const r = await this.adb(["shell", "cmd", "package", "resolve-activity", "--brief", "--user", home[1], "-a", "android.intent.action.MAIN", "-c", "android.intent.category.HOME"], signal);
+      return { answered: true, reply: { success: r.code === 0, output: r.stdout.toString("utf8") } };
+    }
     const m = LAUNCHABLE_APPS.exec(command);
-    if (!m) return { answered: false, status: 501, error: "the adb driver runs only the launchable-apps query" };
+    if (!m) return { answered: false, status: 501, error: "the adb driver runs only the launchable-apps and default-home queries" };
     const user = m[1] === undefined ? [] : ["--user", m[1]];
     const r = await this.adb(["shell", "cmd", "package", "query-activities", ...user, "--brief", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER"], signal);
     return { answered: true, reply: { success: r.code === 0, output: r.stdout.toString("utf8") } };
