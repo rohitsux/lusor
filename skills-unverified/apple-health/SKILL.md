@@ -13,6 +13,20 @@ Use only for an explicit request about a weight entry. You need a number and a u
 
 If a notification or other permission prompt covers the app, stop and ask the user which answer they want. Leave setup offers such as Medical ID alone.
 
+## iOS 26.5: there is no Browse tab, and a first run gates everything
+
+Checked on an iPhone 17 Pro Simulator running iOS 26.5, English UK, signed out, with no weight logged. Nothing was written.
+
+The tab bar has three buttons, `UIA.Health.Tab.Summary`, `UIA.Health.Tab.Sharing` and `UIA.Health.Tab.Search`. There is no `UIA.Health.Tab.Browse`: that selector reports not found. `UIA.Health.Tab.Search` is the one that opens `Health Categories` with `Activity`, `Body Measurements` and the rest, so it is the entry point below, and the back button inside a category is named `Search` rather than `Browse`.
+
+A first run puts a full screen onboarding over the app, in several steps: `UIA.Health.BuddyOnboarding.WelcomeScreen`, then `PrivacyScreen`, then `NotificationScreen`, each with its own `...ContinueButton`. Clear it before anything else, because the Summary screen and the whole tab bar stay in the tree behind it with working ids. A tap addressed to `UIA.Health.Tab.Search` while onboarding is up reports ok and names that id back, and advances the onboarding instead. Take a snapshot and look for a `BuddyOnboarding` id before trusting any tab tap.
+
+`NotificationScreen` carries a `Trends` switch that is already on, and its Continue raises the system notification prompt, during which the foreground app reads as `com.apple.springboard`. That prompt is the user's to answer. Declining it returns to `NotificationScreen` with an alert whose buttons are `UIA.Health.BuddyOnboarding.NotificationScreen.CancelAction`, labelled `OK`, and `...SettingsAction`, which leaves the app. Tap the cancel action and continue. The system decline label carries a curly apostrophe, so a selector typed with a straight one is not found.
+
+Signed out, Summary also shows a `UIA.Health.DismissibleCloudSyncStatus` card about data not syncing. It is informational; leave it.
+
+The ids below hold on this version. With no data logged, Weight is `UIA.Health.Category.NoData.HKQuantityTypeIdentifierBodyMass` under a `UIA.Health.NoDataAvailable` heading, and `Body Mass Index` and `Lean Body Mass` are indeed separate rows beside it.
+
 ## Open Weight
 
 1. Tap `Browse` (id `UIA.Health.Tab.Browse`). If a detail page is showing, tap the back button (id `BackButton`) until `Health Categories` appears. If Search was left open there is no back button, so tap `Close` (id `UIA.Health.Search.SearchBar.CancelButton`) first.
