@@ -131,16 +131,39 @@ describe("requestWithRetries", () => {
 
     test("an abort while an attempt is in flight is not followed by a retry", async () => {
         const controller = new AbortController();
+        const response = reply(503);
         let sent = 0;
         const send = async () => {
             sent++;
             controller.abort();
-            return reply(503);
+            return response;
         };
         const { error, ms } = await elapsed(requestWithRetries(send, 2, controller.signal));
         expect(error).toMatchObject({ name: "AbortError" });
         expect(ms).toBeLessThan(600);
         expect(sent).toBe(1);
+        expect(response.bodyUsed).toBe(true);
+    });
+
+    test("a retry cancels the discarded body before backoff and leaves the final body readable", async () => {
+        await withManualTimers(async (pending) => {
+            const cleanup = Promise.withResolvers<void>();
+            let cancelled = false;
+            const body = new ReadableStream({
+                cancel() {
+                    cancelled = true;
+                    return cleanup.promise;
+                },
+            });
+            const replies = [new Response(body, { status: 503 }), new Response("still busy", { status: 503 })];
+            const work = requestWithRetries(async () => replies.shift()!, 1);
+            const fire = await retryWait(pending);
+            expect(cancelled).toBe(true);
+            fire();
+            const last = await work;
+            expect(await last.text()).toBe("still busy");
+            cleanup.resolve();
+        });
     });
 
     test("a retry that is not aborted waits for Retry-After, succeeds, and leaves no listener", async () => {

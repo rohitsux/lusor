@@ -83,6 +83,9 @@ export async function requestWithRetries(
         if (isRetryableStatusCode(response.status)) {
             const delay = getRetryDelayFromHeaders(response, i);
 
+            // Release the connection before backoff. A cloned body's cancellation can stay pending
+            // until the other branch finishes, so cleanup must not block retries or aborts.
+            void response.body?.cancel().catch(() => undefined);
             throwIfAborted(abortSignal);
             await waitForRetry(delay, abortSignal);
             throwIfAborted(abortSignal);
