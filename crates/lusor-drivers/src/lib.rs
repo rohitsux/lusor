@@ -36,7 +36,7 @@ pub use interact::{
     is_picker_wheel, match_elements, parse_snapshot_ref, run_guarded_host_swipe_catch,
     same_label_ignoring_clocks, FillDispatch, Frame, HumanizedTapDispatch, InteractBackend,
     InteractElement, InteractEngine, InteractError, ParsedSnapshotRef, Point, RawScreen,
-    ResolvedTarget, Selector, SelectorKind, SnapshotScreen, StaleRefError, Target,
+    ResolvedTarget, Selector, SelectorKind, SnapshotScreen, StaleRefError, TapFocus, Target,
 };
 pub use uiautomator::{
     parse_bounds, parse_uiautomator_hierarchy, parse_uiautomator_xml, uiautomator_package,

@@ -1017,6 +1017,10 @@ pub enum InteractError {
     /// Matched element has no usable on-screen bounding box.
     #[error("invalid element frame: {0}")]
     InvalidFrame(String),
+    /// The tap that should focus a text field left input focus on another element, whose frame
+    /// is given when known. Nothing was typed.
+    #[error("the tap did not move input focus to the target, so nothing was typed")]
+    FocusKept(Option<Frame>),
     /// Requested action is unsupported in deterministic local mode.
     #[error("unsupported action: {0}")]
     Unsupported(String),
@@ -1040,6 +1044,21 @@ pub struct ResolvedTarget {
     /// resolves to a coordinate inside `android:id/navigationBarBackground` or
     /// `com.android.systemui:id/navigation_bar_frame`.
     pub nav_bar_frame: Option<Frame>,
+}
+
+/// Where input focus is after a tap that was meant to focus a text field.
+///
+/// Reported by [`InteractBackend::tap_text_field`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TapFocus {
+    /// Input focus is at the tap point, or it left the element that had it before the tap.
+    Taken,
+    /// Input focus stayed on the element that had it before the tap, and that element is not at
+    /// the tap point. Typed text would go there. Carries its frame when the driver knows it; the
+    /// frame can lie outside the screen.
+    Kept(Option<Frame>),
+    /// No element has input focus, or the driver could not read it.
+    Unknown,
 }
 
 /// How [`InteractEngine::fill`] dispatched the fill action.
@@ -1068,6 +1087,199 @@ pub struct HumanizedTapDispatch {
     pub hold_ms: Option<u32>,
     /// Whether the underlying driver applied a contact hold duration.
     pub hold_applied: bool,
+}
+
+/// The field that typed text was meant for, as passed to [`check_fill`].
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum FillCheckTarget<'a> {
+    /// Text was typed into whichever field had focus, without a tap.
+    Focused,
+    /// A targeted fill resolved `element` (when it came from a ref or selector) and tapped `point`.
+    Tapped {
+        /// Element the fill resolved, from the snapshot it was resolved against.
+        element: Option<&'a InteractElement>,
+        /// Point the fill tapped to focus the field.
+        point: Point,
+    },
+}
+
+/// Where typed text ended up, as found by [`check_fill`] in a snapshot read after typing.
+///
+/// Field refs belong to that later snapshot.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum FillCheck {
+    /// The target field shows the typed text.
+    Landed {
+        /// Ref of the target field.
+        field: Option<String>,
+    },
+    /// The target field is a password field or shows only mask characters, so its text cannot be
+    /// read back.
+    Masked {
+        /// Ref of the target field.
+        field: Option<String>,
+    },
+    /// The target field does not show the typed text.
+    Missing {
+        /// Ref of the target field.
+        field: Option<String>,
+        /// Text the target field shows instead, when it shows any.
+        field_text: Option<String>,
+        /// Ref of another text field that shows the typed text, when one does.
+        elsewhere: Option<String>,
+    },
+    /// No text field matched the target.
+    TargetNotFound {
+        /// Ref of a text field that shows the typed text, when one does.
+        elsewhere: Option<String>,
+    },
+}
+
+impl FillCheck {
+    /// Returns `true` when the check found no problem: the text landed, or the field is masked.
+    #[must_use]
+    pub const fn is_ok(&self) -> bool {
+        matches!(self, Self::Landed { .. } | Self::Masked { .. })
+    }
+}
+
+/// Checks whether `text` shows up in the field it was typed for, using `after`, the elements of
+/// a snapshot read after typing.
+///
+/// For [`FillCheckTarget::Tapped`], the target field is the only text field in `after` with the
+/// resolved element's resource ID, else the only one with its content description, else the
+/// smallest text field containing the tap point. The check never falls back to the focused
+/// field here: when a tap is dropped, focus and the typed text stay in the previously focused
+/// field, and that field must not count as the target. For [`FillCheckTarget::Focused`], the
+/// target field is the focused text field.
+///
+/// A field shows the text when its text or value contains it after whitespace runs collapse and
+/// invisible format characters are dropped. Letter case must match. When `text` is a number
+/// such as a phone number, comparing only digits also counts, so display formatting like
+/// `(555) 123-4567` still matches `5551234567`. Containment is checked rather than equality, so
+/// prefixes like a currency sign still match, and text left over from a failed clear is not
+/// detected.
+#[must_use]
+pub fn check_fill(
+    platform: Platform,
+    target: FillCheckTarget<'_>,
+    text: &str,
+    after: &[InteractElement],
+) -> FillCheck {
+    let fields: Vec<&InteractElement> = after
+        .iter()
+        .filter(|el| is_editable_class(platform, &el.class))
+        .collect();
+    let field = match target {
+        FillCheckTarget::Focused => fields.iter().copied().find(|el| el.focused == Some(true)),
+        FillCheckTarget::Tapped { element, point } => find_tapped_field(element, point, &fields),
+    };
+    let elsewhere = |skip: Option<&InteractElement>| -> Option<String> {
+        let showing = fields
+            .iter()
+            .copied()
+            .filter(|el| !skip.is_some_and(|s| std::ptr::eq(s, *el)))
+            .filter(|el| field_shows_text(el, text));
+        let focused = showing.clone().find(|el| el.focused == Some(true));
+        focused.or_else(|| showing.clone().next())?.r#ref.clone()
+    };
+    let Some(field) = field else {
+        return FillCheck::TargetNotFound {
+            elsewhere: elsewhere(None),
+        };
+    };
+    if field_shows_text(field, text) {
+        return FillCheck::Landed {
+            field: field.r#ref.clone(),
+        };
+    }
+    if field_is_masked(field) {
+        return FillCheck::Masked {
+            field: field.r#ref.clone(),
+        };
+    }
+    FillCheck::Missing {
+        field: field.r#ref.clone(),
+        field_text: field_values(field)
+            .map(trim_js_whitespace)
+            .find(|v| !v.is_empty())
+            .map(str::to_string),
+        elsewhere: elsewhere(Some(field)),
+    }
+}
+
+fn find_tapped_field<'a>(
+    element: Option<&InteractElement>,
+    point: Point,
+    fields: &[&'a InteractElement],
+) -> Option<&'a InteractElement> {
+    let only = |same: &dyn Fn(&InteractElement) -> bool| -> Option<&'a InteractElement> {
+        let mut matches = fields.iter().copied().filter(|el| same(el));
+        let first = matches.next()?;
+        matches.next().is_none().then_some(first)
+    };
+    let non_empty = |value: &Option<String>| {
+        value
+            .as_deref()
+            .map(trim_js_whitespace)
+            .filter(|v| !v.is_empty())
+            .map(str::to_string)
+    };
+    if let Some(el) = element {
+        if let Some(id) = non_empty(&el.id) {
+            if let Some(found) = only(&|f| non_empty(&f.id).as_deref() == Some(id.as_str())) {
+                return Some(found);
+            }
+        }
+        if let Some(desc) = non_empty(&el.desc) {
+            if let Some(found) = only(&|f| non_empty(&f.desc).as_deref() == Some(desc.as_str())) {
+                return Some(found);
+            }
+        }
+    }
+    fields
+        .iter()
+        .copied()
+        .filter(|el| frame_has_point(el.frame, point))
+        .min_by_key(|el| i64::from(el.frame[2]) * i64::from(el.frame[3]))
+}
+
+fn frame_has_point(frame: Frame, point: Point) -> bool {
+    let [x, y, w, h] = frame.map(i64::from);
+    let (px, py) = (i64::from(point.x), i64::from(point.y));
+    w > 0 && h > 0 && px >= x && px < x + w && py >= y && py < y + h
+}
+
+fn field_values(el: &InteractElement) -> impl Iterator<Item = &str> + Clone {
+    [el.text.as_deref(), el.value.as_deref()]
+        .into_iter()
+        .flatten()
+}
+
+fn field_shows_text(el: &InteractElement, text: &str) -> bool {
+    let want = collapse_words(text);
+    let digits = |s: &str| s.chars().filter(char::is_ascii_digit).collect::<String>();
+    let numeric = want.chars().any(|c| c.is_ascii_digit())
+        && want
+            .chars()
+            .all(|c| c.is_ascii_digit() || matches!(c, ' ' | '+' | '-' | '(' | ')' | '.'));
+    field_values(el).any(|value| {
+        let have = collapse_words(value);
+        have.contains(&want) || (numeric && digits(&have).contains(&digits(&want)))
+    })
+}
+
+fn field_is_masked(el: &InteractElement) -> bool {
+    if el.password == Some(true) {
+        return true;
+    }
+    field_values(el).any(|value| {
+        let value = trim_js_whitespace(value);
+        !value.is_empty()
+            && value
+                .chars()
+                .all(|c| matches!(c, '\u{2022}' | '\u{25CF}' | '\u{2219}' | '*'))
+    })
 }
 
 /// Checks whether a host-fallback catch touch at `catch_point` would land on an actionable
@@ -1297,6 +1509,23 @@ pub trait InteractBackend {
         point: Point,
     ) -> Result<(), InteractError> {
         self.tap(point).map_err(InteractError::Driver)
+    }
+
+    /// Taps `point` to focus the text field there and reports where input focus is afterwards,
+    /// in the same round trip as the tap. `humanize` asks for natural touch motion.
+    ///
+    /// Returns `Ok(None)`, without touching the phone, when the driver has no such step; the
+    /// engine then taps as usual and types without this check.
+    ///
+    /// # Errors
+    ///
+    /// Returns a descriptive error string on driver failure.
+    fn tap_text_field(
+        &mut self,
+        _point: Point,
+        _humanize: bool,
+    ) -> Result<Option<TapFocus>, String> {
+        Ok(None)
     }
 
     /// Taps `point` and holds contact for `hold_ms` milliseconds before lifting.
@@ -1642,6 +1871,12 @@ fn is_invisible_format_char(ch: char) -> bool {
 }
 
 fn normalize_words(raw: &str) -> String {
+    collapse_words(raw).to_lowercase()
+}
+
+/// Drops invisible format characters, collapses whitespace runs into one space, trims both ends,
+/// and folds Unicode hyphens onto `-`. Keeps letter case, unlike [`normalize_words`].
+fn collapse_words(raw: &str) -> String {
     let mut out = String::with_capacity(raw.len());
     let mut need_space = false;
     for ch in raw.chars() {
@@ -1663,7 +1898,7 @@ fn normalize_words(raw: &str) -> String {
             other => out.push(other),
         }
     }
-    out.to_lowercase()
+    out
 }
 
 /// Folds the two Turkish forms of i onto ASCII `i`.
@@ -3068,6 +3303,37 @@ impl<B: InteractBackend> InteractEngine<B> {
                 .any(|other| other.frame != el.frame && frame_contains(el.frame, other.frame))
     }
 
+    /// Taps a plain text field through [`InteractBackend::tap_text_field`], which also tells
+    /// whether input focus followed. Returns `Ok(true)` when it tapped, and `Ok(false)`, with no
+    /// tap sent, when `resolved` may open another field (its focus moves later, and somewhere
+    /// else), is a bare point, or the driver has no such step.
+    ///
+    /// A tap that lands while a list still settles after a scroll only stops the list. The field
+    /// that had input focus keeps it, even off screen, and typed text would go there.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`InteractError::FocusKept`] when input focus stayed on another field.
+    fn tap_text_field(
+        &mut self,
+        resolved: &ResolvedTarget,
+        opens_field: bool,
+        humanize: bool,
+    ) -> Result<bool, InteractError> {
+        if opens_field || resolved.element.is_none() {
+            return Ok(false);
+        }
+        match self
+            .backend
+            .tap_text_field(resolved.point, humanize)
+            .map_err(InteractError::Driver)?
+        {
+            Some(TapFocus::Kept(frame)) => Err(InteractError::FocusKept(frame)),
+            Some(TapFocus::Taken | TapFocus::Unknown) => Ok(true),
+            None => Ok(false),
+        }
+    }
+
     /// Waits until a text field is connected to the keyboard, for at most
     /// [`TEXT_INPUT_CONNECT_TIMEOUT`]. Returns at once when the driver cannot tell.
     fn wait_for_text_input(&mut self) {
@@ -3093,6 +3359,33 @@ impl<B: InteractBackend> InteractEngine<B> {
         target: &Target,
         text: &str,
         clear: bool,
+    ) -> Result<FillDispatch, InteractError> {
+        self.fill_inner(target, text, clear, false)
+    }
+
+    /// Like [`Self::fill`], but asks the driver via [`InteractBackend::tap_text_field`] whether
+    /// input focus followed the tap on plain text fields.
+    ///
+    /// # Errors
+    ///
+    /// Returns validation, target resolution (including [`InteractError::StaleRef`]), or driver
+    /// errors, and [`InteractError::FocusKept`] when the driver reports that the tap left input
+    /// focus on another field. In that case nothing is cleared or typed.
+    pub fn fill_with_focus_check(
+        &mut self,
+        target: &Target,
+        text: &str,
+        clear: bool,
+    ) -> Result<FillDispatch, InteractError> {
+        self.fill_inner(target, text, clear, true)
+    }
+
+    fn fill_inner(
+        &mut self,
+        target: &Target,
+        text: &str,
+        clear: bool,
+        check_focus: bool,
     ) -> Result<FillDispatch, InteractError> {
         validate_engine_type_text(text, "fill", clear)?;
         let resolved = self.resolve_target_for(target, SelectorIntent::Fill)?;
@@ -3128,12 +3421,14 @@ impl<B: InteractBackend> InteractEngine<B> {
             }
         }
 
-        if let (Some(ref_id), Some(seq)) = (resolved.r#ref.as_deref(), snapshot_seq) {
-            self.backend.tap_snapshot_ref(ref_id, seq, resolved.point)?;
-        } else {
-            self.backend
-                .tap(resolved.point)
-                .map_err(InteractError::Driver)?;
+        if !check_focus || !self.tap_text_field(&resolved, opens_field, false)? {
+            if let (Some(ref_id), Some(seq)) = (resolved.r#ref.as_deref(), snapshot_seq) {
+                self.backend.tap_snapshot_ref(ref_id, seq, resolved.point)?;
+            } else {
+                self.backend
+                    .tap(resolved.point)
+                    .map_err(InteractError::Driver)?;
+            }
         }
         if opens_field {
             self.wait_for_text_input();
@@ -3159,6 +3454,33 @@ impl<B: InteractBackend> InteractEngine<B> {
         target: &Target,
         text: &str,
         clear: bool,
+    ) -> Result<FillDispatch, InteractError> {
+        self.fill_humanized_inner(target, text, clear, false)
+    }
+
+    /// Like [`Self::fill_humanized`], but asks the driver via [`InteractBackend::tap_text_field`]
+    /// whether input focus followed the tap on plain text fields.
+    ///
+    /// # Errors
+    ///
+    /// Returns validation, target resolution (including [`InteractError::StaleRef`]), or driver
+    /// errors, and [`InteractError::FocusKept`] when the driver reports that the tap left input
+    /// focus on another field. In that case nothing is cleared or typed.
+    pub fn fill_humanized_with_focus_check(
+        &mut self,
+        target: &Target,
+        text: &str,
+        clear: bool,
+    ) -> Result<FillDispatch, InteractError> {
+        self.fill_humanized_inner(target, text, clear, true)
+    }
+
+    fn fill_humanized_inner(
+        &mut self,
+        target: &Target,
+        text: &str,
+        clear: bool,
+        check_focus: bool,
     ) -> Result<FillDispatch, InteractError> {
         validate_engine_type_text(text, "fill", clear)?;
         let mut resolved = self.resolve_target_for(target, SelectorIntent::Fill)?;
@@ -3189,11 +3511,13 @@ impl<B: InteractBackend> InteractEngine<B> {
             .filter(|el| !clear && el.is_filled_text_field())
             .map(|el| el.frame);
 
-        let tap_outcome = self
-            .backend
-            .tap_humanized(resolved.point, frame, screen)
-            .map_err(InteractError::Driver)?;
-        resolved.point = tap_outcome.point;
+        if !check_focus || !self.tap_text_field(&resolved, opens_field, true)? {
+            let tap_outcome = self
+                .backend
+                .tap_humanized(resolved.point, frame, screen)
+                .map_err(InteractError::Driver)?;
+            resolved.point = tap_outcome.point;
+        }
         if opens_field {
             self.wait_for_text_input();
         }
@@ -3397,6 +3721,7 @@ mod tests {
         ReadScreen,
         Tap(Point),
         TapHumanized(Point),
+        TapTextField(Point, bool),
         CheckUntargetedType,
         TypeText(String, bool),
         TypeTextHumanized(String, bool),
@@ -3420,6 +3745,8 @@ mod tests {
         input_connected: VecDeque<bool>,
         input_checks: usize,
         appends_in_one_step: bool,
+        /// What `tap_text_field` reports; `None` for a driver without that step.
+        tap_focus: Option<TapFocus>,
     }
 
     impl MockBackend {
@@ -3437,6 +3764,7 @@ mod tests {
                 input_connected: VecDeque::new(),
                 input_checks: 0,
                 appends_in_one_step: false,
+                tap_focus: None,
             }
         }
     }
@@ -3454,6 +3782,17 @@ mod tests {
         fn tap(&mut self, point: Point) -> Result<(), String> {
             self.calls.push(Call::Tap(point));
             Ok(())
+        }
+
+        fn tap_text_field(
+            &mut self,
+            point: Point,
+            humanize: bool,
+        ) -> Result<Option<TapFocus>, String> {
+            if self.tap_focus.is_some() {
+                self.calls.push(Call::TapTextField(point, humanize));
+            }
+            Ok(self.tap_focus)
         }
 
         fn tap_humanized(
@@ -4117,6 +4456,252 @@ mod tests {
         assert_eq!(
             input_checks_during_fill(vec![stub], &[false, true], false),
             2
+        );
+    }
+
+    fn check_field(r: &str, text: &str, id: Option<&str>, frame: Frame) -> InteractElement {
+        let mut el = sample_el(text, None, id, "android.widget.EditText", frame);
+        el.r#ref = Some(r.to_string());
+        el
+    }
+
+    fn tapped(element: &InteractElement) -> FillCheckTarget<'_> {
+        let [x, y, w, h] = element.frame;
+        FillCheckTarget::Tapped {
+            element: Some(element),
+            point: Point {
+                x: x + w / 2,
+                y: y + h / 2,
+            },
+        }
+    }
+
+    #[test]
+    fn check_fill_reports_text_typed_into_the_previously_focused_field() {
+        let count_before = check_field("e41", "1", None, [700, 1200, 120, 80]);
+        let mut interval = check_field("e12", "16", None, [700, 280, 120, 80]);
+        interval.focused = Some(true);
+        let count_after = check_field("e30", "1", None, [700, 1200, 120, 80]);
+        let after = vec![interval, count_after];
+
+        assert_eq!(
+            check_fill(Platform::Android, tapped(&count_before), "6", &after),
+            FillCheck::Missing {
+                field: Some("e30".to_string()),
+                field_text: Some("1".to_string()),
+                elsewhere: Some("e12".to_string()),
+            }
+        );
+    }
+
+    #[test]
+    fn check_fill_never_treats_the_focused_field_as_a_tapped_target() {
+        let target = check_field("e5", "", None, [40, 1500, 1000, 100]);
+        let mut other = check_field("e2", "hello", None, [40, 300, 1000, 100]);
+        other.focused = Some(true);
+
+        assert_eq!(
+            check_fill(Platform::Android, tapped(&target), "hello", &[other]),
+            FillCheck::TargetNotFound {
+                elsewhere: Some("e2".to_string()),
+            }
+        );
+    }
+
+    #[test]
+    fn check_fill_follows_a_field_that_moved_by_its_resource_id() {
+        let email_before = check_field("e7", "", Some("app:id/email"), [40, 1700, 1000, 100]);
+        let name = check_field("e3", "", Some("app:id/name"), [40, 1700, 1000, 100]);
+        let email_after = check_field(
+            "e4",
+            "buyer@example.com",
+            Some("app:id/email"),
+            [40, 900, 1000, 100],
+        );
+
+        assert_eq!(
+            check_fill(
+                Platform::Android,
+                tapped(&email_before),
+                "buyer@example.com",
+                &[name, email_after]
+            ),
+            FillCheck::Landed {
+                field: Some("e4".to_string()),
+            }
+        );
+    }
+
+    #[test]
+    fn check_fill_uses_the_tap_point_when_fields_share_a_resource_id() {
+        let row_before = check_field("e9", "", Some("app:id/qty"), [40, 600, 300, 80]);
+        let first = check_field("e1", "", Some("app:id/qty"), [40, 400, 300, 80]);
+        let second = check_field("e2", "12", Some("app:id/qty"), [40, 600, 300, 80]);
+
+        assert_eq!(
+            check_fill(
+                Platform::Android,
+                tapped(&row_before),
+                "12",
+                &[first, second]
+            ),
+            FillCheck::Landed {
+                field: Some("e2".to_string()),
+            }
+        );
+    }
+
+    #[test]
+    fn check_fill_catches_changed_words_but_ignores_extra_whitespace() {
+        let field = check_field("e3", "nat Geo", None, [0, 100, 1080, 120]);
+        assert_eq!(
+            check_fill(
+                Platform::Android,
+                tapped(&field),
+                "natgeo",
+                std::slice::from_ref(&field)
+            ),
+            FillCheck::Missing {
+                field: Some("e3".to_string()),
+                field_text: Some("nat Geo".to_string()),
+                elsewhere: None,
+            }
+        );
+
+        let cased = check_field("e3", "Natgeo", None, [0, 100, 1080, 120]);
+        assert!(!check_fill(
+            Platform::Android,
+            tapped(&cased),
+            "natgeo",
+            std::slice::from_ref(&cased)
+        )
+        .is_ok());
+
+        let spaced = check_field("e3", "hello\u{00A0} world", None, [0, 100, 1080, 120]);
+        assert!(check_fill(
+            Platform::Android,
+            tapped(&spaced),
+            "hello world",
+            std::slice::from_ref(&spaced)
+        )
+        .is_ok());
+    }
+
+    #[test]
+    fn check_fill_compares_digits_of_formatted_numbers() {
+        let phone = check_field("e1", "(555) 123-4567", None, [0, 100, 1080, 120]);
+        assert!(check_fill(
+            Platform::Android,
+            tapped(&phone),
+            "5551234567",
+            std::slice::from_ref(&phone)
+        )
+        .is_ok());
+
+        let price = check_field("e1", "\u{20B9}299.00", None, [0, 100, 1080, 120]);
+        assert!(check_fill(
+            Platform::Android,
+            tapped(&price),
+            "299",
+            std::slice::from_ref(&price)
+        )
+        .is_ok());
+
+        let wrong = check_field("e1", "(555) 123-4560", None, [0, 100, 1080, 120]);
+        assert!(!check_fill(
+            Platform::Android,
+            tapped(&wrong),
+            "5551234567",
+            std::slice::from_ref(&wrong)
+        )
+        .is_ok());
+    }
+
+    #[test]
+    fn check_fill_reads_ios_values_and_accepts_masked_and_password_fields() {
+        let mut ios = sample_el(
+            "",
+            None,
+            None,
+            "XCUIElementTypeTextField",
+            [0, 100, 390, 44],
+        );
+        ios.r#ref = Some("e2".to_string());
+        ios.value = Some("alice".to_string());
+        assert_eq!(
+            check_fill(
+                Platform::Ios,
+                tapped(&ios),
+                "alice",
+                std::slice::from_ref(&ios)
+            ),
+            FillCheck::Landed {
+                field: Some("e2".to_string()),
+            }
+        );
+
+        let password = check_field(
+            "e6",
+            "\u{2022}\u{2022}\u{2022}\u{2022}",
+            None,
+            [0, 100, 1080, 120],
+        );
+        assert_eq!(
+            check_fill(
+                Platform::Android,
+                tapped(&password),
+                "hunter2",
+                std::slice::from_ref(&password)
+            ),
+            FillCheck::Masked {
+                field: Some("e6".to_string()),
+            }
+        );
+
+        let mut redacted_password = check_field("e7", "", None, [0, 260, 1080, 120]);
+        redacted_password.text = None;
+        redacted_password.password = Some(true);
+        assert_eq!(
+            check_fill(
+                Platform::Android,
+                tapped(&redacted_password),
+                "hunter2",
+                std::slice::from_ref(&redacted_password)
+            ),
+            FillCheck::Masked {
+                field: Some("e7".to_string()),
+            }
+        );
+    }
+
+    #[test]
+    fn check_fill_without_a_target_checks_the_focused_field() {
+        let mut focused = check_field("e4", "hello", None, [0, 100, 1080, 120]);
+        focused.focused = Some(true);
+        let other = check_field("e5", "", None, [0, 300, 1080, 120]);
+        assert_eq!(
+            check_fill(
+                Platform::Android,
+                FillCheckTarget::Focused,
+                "hello",
+                &[other, focused]
+            ),
+            FillCheck::Landed {
+                field: Some("e4".to_string()),
+            }
+        );
+
+        let filled = check_field("e5", "hello", None, [0, 300, 1080, 120]);
+        assert_eq!(
+            check_fill(
+                Platform::Android,
+                FillCheckTarget::Focused,
+                "hello",
+                &[filled]
+            ),
+            FillCheck::TargetNotFound {
+                elsewhere: Some("e5".to_string()),
+            }
         );
     }
 
@@ -8275,5 +8860,142 @@ mod tests {
             .tap(&Target::Coords(Point { x: 817, y: 2373 }))
             .expect("coord tap");
         assert_eq!(coord_res.nav_bar_frame, None);
+    }
+
+    /// Fills the field `count` (text "1") on a form where another field may hold input focus, and
+    /// returns the result with the calls that reached the phone. `tap_focus` is what the driver
+    /// reports for the focusing tap.
+    fn fill_count_field(
+        target: &Target,
+        tap_focus: Option<TapFocus>,
+        humanize: bool,
+        check_focus: bool,
+    ) -> (Result<FillDispatch, InteractError>, Vec<Call>) {
+        let count = sample_el(
+            "1",
+            Some("count"),
+            Some("count"),
+            "android.widget.EditText",
+            [400, 1140, 280, 120],
+        );
+        let stub = sample_el(
+            "Search options",
+            None,
+            Some("search_stub"),
+            "android.view.View",
+            [40, 300, 1000, 120],
+        );
+        let mut backend = MockBackend::new(Platform::Android, vec![count, stub]);
+        backend.tap_focus = tap_focus;
+        backend.input_connected = VecDeque::from([true]);
+        let mut engine = InteractEngine::new(backend);
+        let result = match (humanize, check_focus) {
+            (true, true) => engine.fill_humanized_with_focus_check(target, "6", true),
+            (true, false) => engine.fill_humanized(target, "6", true),
+            (false, true) => engine.fill_with_focus_check(target, "6", true),
+            (false, false) => engine.fill(target, "6", true),
+        };
+        let mut calls = std::mem::take(&mut engine.backend.calls);
+        calls.retain(|call| *call != Call::ReadScreen);
+        (result, calls)
+    }
+
+    #[test]
+    fn fill_without_focus_check_never_calls_tap_text_field_or_blocks() {
+        let target = Target::Selector(Selector::text("1"));
+        let center = Point { x: 540, y: 1200 };
+        let kept = Some(TapFocus::Kept(Some([400, -310, 280, 120])));
+
+        let (plain_res, plain_calls) = fill_count_field(&target, kept, false, false);
+        assert!(plain_res.is_ok(), "{plain_res:?}");
+        assert_eq!(
+            plain_calls,
+            [Call::Tap(center), Call::TypeText("6".to_string(), true)]
+        );
+
+        let (hum_res, hum_calls) = fill_count_field(&target, kept, true, false);
+        assert!(hum_res.is_ok(), "{hum_res:?}");
+        assert_eq!(
+            hum_calls,
+            [
+                Call::TapHumanized(center),
+                Call::TypeTextHumanized("6".to_string(), true)
+            ]
+        );
+    }
+
+    #[test]
+    fn fill_with_focus_check_types_nothing_when_the_tap_leaves_input_focus_on_another_field() {
+        let target = Target::Selector(Selector::text("1"));
+        let center = Point { x: 540, y: 1200 };
+        let kept = Some([400, -310, 280, 120]);
+        for humanize in [false, true] {
+            let (result, calls) =
+                fill_count_field(&target, Some(TapFocus::Kept(kept)), humanize, true);
+            assert!(
+                matches!(result, Err(InteractError::FocusKept(frame)) if frame == kept),
+                "humanize={humanize}: {result:?}"
+            );
+            assert_eq!(calls, [Call::TapTextField(center, humanize)]);
+        }
+    }
+
+    #[test]
+    fn fill_with_focus_check_types_after_one_tap_when_input_focus_followed_or_cannot_be_read() {
+        let target = Target::Selector(Selector::text("1"));
+        let center = Point { x: 540, y: 1200 };
+        for focus in [TapFocus::Taken, TapFocus::Unknown] {
+            for humanize in [false, true] {
+                let (result, calls) = fill_count_field(&target, Some(focus), humanize, true);
+                assert!(result.is_ok(), "{focus:?} humanize={humanize}: {result:?}");
+                let expected_type = if humanize {
+                    Call::TypeTextHumanized("6".to_string(), true)
+                } else {
+                    Call::TypeText("6".to_string(), true)
+                };
+                assert_eq!(
+                    calls,
+                    [Call::TapTextField(center, humanize), expected_type],
+                    "{focus:?} humanize={humanize}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn fill_with_focus_check_taps_as_before_when_the_driver_has_no_focus_report() {
+        let (result, calls) =
+            fill_count_field(&Target::Selector(Selector::text("1")), None, false, true);
+        assert!(result.is_ok(), "{result:?}");
+        assert_eq!(
+            calls,
+            [
+                Call::Tap(Point { x: 540, y: 1200 }),
+                Call::TypeText("6".to_string(), true)
+            ]
+        );
+    }
+
+    #[test]
+    fn fill_with_focus_check_asks_for_no_focus_report_when_target_is_not_a_plain_text_field() {
+        let kept = Some(TapFocus::Kept(None));
+        let stub = Target::Selector(Selector::res("search_stub"));
+        let (result, calls) = fill_count_field(&stub, kept, false, true);
+        assert!(result.is_ok(), "{result:?}");
+        assert_eq!(
+            calls,
+            [
+                Call::Tap(Point { x: 540, y: 360 }),
+                Call::TypeText("6".to_string(), true)
+            ]
+        );
+
+        let point = Point { x: 540, y: 1200 };
+        let (result, calls) = fill_count_field(&Target::Coords(point), kept, false, true);
+        assert!(result.is_ok(), "{result:?}");
+        assert_eq!(
+            calls,
+            [Call::Tap(point), Call::TypeText("6".to_string(), true)]
+        );
     }
 }
