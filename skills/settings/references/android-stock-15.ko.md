@@ -4,7 +4,7 @@
 
 ## 설정 홈 화면으로 되돌리기
 - `com.android.settings`를 열면 루트 목록으로 초기화되지 않고 마지막으로 열려 있던 하위 페이지(예: App info, Display & touch)가 그대로 이어집니다.
-- 최상위 카테고리를 찾아 스크롤하기 전에 스냅샷에서 `Search settings`를 확인합니다. 없으면 `Search settings`가 나타날 때까지 Back을 누릅니다.
+- 최상위 카테고리를 찾아 스크롤하기 전에 스냅샷에서 `Search settings`(또는 제목 대소문자 표기의 AOSP 빌드에서는 `Search Settings`)를 확인합니다. 둘 다 보이지 않으면 검색 바가 나타날 때까지 Back을 누릅니다.
 - All apps를 필터링한 뒤 App info에서 나오려면 최대 Back을 다섯 번 눌러야 할 수 있습니다(App info, 필터된 All apps, 소프트 키보드, 접힌 검색창, Apps, 그다음 설정 홈). 고정된 횟수를 가정하지 말고 Back을 누를 때마다 화면을 확인합니다.
 
 ## 값 읽기와 대화형 전용 출력의 사각지대 피하기
@@ -51,8 +51,8 @@
 - `Airplane mode`, `Wi-Fi`, `Dark theme`, `Data Saver`, `Private DNS`, 앱 권한, 알림 스위치를 토글하기 전에, 또는 `Fix connectivity`, `Archive`, `Disable`, `Force stop`, `Clear storage`, `Clear cache`, `Forget`, 모든 Reset 옵션을 탭하기 전에 멈추고 사용자에게 묻습니다.
 
 ## 실제 AOSP Android 15 기기 참고 사항
-실제 AOSP 기반 Android 15 기기에서 읽기 전용으로 검증했습니다. 전체 스냅샷이 행 값과 요약(`Brightness level`, `Screen timeout`, `Dark theme`)을 노출하고, `Dark theme`는 별도의 `com.android.settings:id/switchWidget` 토글이 있는 분할 행이며, `Apps`는 동적 `See all N apps` 버튼(예: `See all 43 apps`)을 사용하고, `All apps`는 도구 모음 `Search`와 `Navigate up`을 콘텐츠 설명으로 노출하며, `Security & privacy`는 `App security, device lock, permissions` 요약을 표시하고, 요약의 `Wi‑Fi` 라벨은 비분리 하이픈(U+2011)을 사용합니다.
+AOSP 스타일 Android 15 설정 빌드를 실행하는 Samsung SM-S9310에서 읽기 전용으로 검증했습니다(Samsung One UI Android 16 디스플레이 참고 자료인 [samsung-display.ko.md](samsung-display.ko.md)와는 다릅니다). 전체 스냅샷이 행 값과 요약(`Brightness level`, `Screen timeout`, `Dark theme`)을 노출하고, `Dark theme`는 별도의 `com.android.settings:id/switchWidget` 토글이 있는 분할 행이며, `Apps`는 동적 `See all N apps` 버튼(예: `See all 43 apps`)을 사용하고, `All apps`는 도구 모음 `Search`와 `Navigate up`을 콘텐츠 설명으로 노출하며, `Security & privacy`는 `App security, device lock, permissions` 요약을 표시하고, 요약의 `Wi‑Fi` 라벨은 비분리 하이픈(U+2011)을 사용합니다.
 
-비 Pixel AOSP Android 15 빌드에서 본 빌드 라벨 차이:
-- 검색창 텍스트가 `Search settings`가 아니라 `Search Settings`(`com.android.settings:id/search_bar_title`)일 수 있습니다.
-- 최상위 행이 `Display & touch`와 `Wallpaper & style`이 아니라 `Display`와 `Wallpaper`로 표시될 수 있고, `About phone`이 맨 아래가 아니라 `Security & privacy`, `Location`, `Passwords, passkeys & accounts`, `Accessibility` 위에 나타날 수 있습니다.
+해당 SM-S9310 AOSP 스타일 Android 15 빌드에서 관찰한 빌드 라벨 차이:
+- 검색창 텍스트는 `Search settings`가 아니라 제목 대소문자 형식인 `Search Settings`(`com.android.settings:id/search_bar_title`)입니다. 설정 루트 화면을 확인할 때 두 라벨을 모두 확인합니다.
+- 최상위 행은 `Display & touch`와 `Wallpaper & style`이 아니라 `Display`와 `Wallpaper`로 읽히고, `About phone`이 맨 아래가 아니라 `Security & privacy`, `Location`, `Passwords, passkeys & accounts`, `Accessibility` 위에 나타납니다.

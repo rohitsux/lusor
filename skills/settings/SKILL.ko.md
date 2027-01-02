@@ -19,10 +19,10 @@ bundle_id: com.apple.Preferences
 ## Android
 - Samsung에서는 모션 부드러움, 화면 모드, 예약 설정, 화면 제한 시간을 확인하려면 [디스플레이 옵션 확인](references/samsung-display.ko.md)을 참고합니다.
 - 순정 Android 15 및 Pixel 빌드에서는 설정 검색, 동적 앱 개수, 분할 행, 비동기 Wi-Fi 로딩, 기기 정보 가리기를 확인하려면 [순정 Android 15 탐색 및 확인](references/android-stock-15.ko.md)을 참고합니다.
-- 순정 Android 또는 Pixel 기기의 기본 목록 순서(위에서 아래): Network & internet, Connected devices, Apps, Notifications, Battery, Storage, Sound & vibration, Display, Accessibility, Security & privacy, System, About phone. Samsung 기기는 Wi-Fi와 Bluetooth를 Connections 아래에, About phone을 맨 아래 부근에 둡니다.
-- 기본 목록 상단에 검색창("Search settings")이 있습니다. 설정 이름을 입력하고 일치하는 결과를 엽니다. 각 결과 제목 아래에 전체 경로가 표시됩니다.
+- 순정 Android 또는 Pixel 기기의 기본 목록 순서(위에서 아래): Network & internet, Connected devices, Apps, Notifications, Battery, Storage, Sound & vibration, Display(순정 Android 15 / Pixel에서는 Display & touch), Accessibility, Security & privacy, System, About phone. Samsung One UI 기기는 Wi-Fi와 Bluetooth를 Connections 아래에, About phone을 맨 아래 부근에 둡니다.
+- 기본 목록 상단에 검색창("Search settings", 또는 일부 AOSP Android 15 빌드에서는 "Search Settings")이 있습니다. 설정 이름을 입력하고 일치하는 결과를 엽니다. 각 결과 제목 아래에 전체 경로가 표시됩니다.
 - Wi-Fi: Network & internet > Internet. Bluetooth: Connected devices > Connection preferences > Bluetooth. Samsung에서는 둘 다 Connections 아래에 있습니다.
-- 개별 앱의 권한, 알림, 저장 공간: Apps > See all apps에서 해당 앱을 선택합니다.
+- 개별 앱의 권한, 알림, 저장 공간: Apps > See all ... apps(버튼에 "See all 25 apps"처럼 동적 앱 개수가 포함되므로 스냅샷 ref 또는 접두사로 일치시킵니다)에서 해당 앱을 선택합니다.
 - Android 버전과 모델: About phone. 빌드 번호와 보안 패치 날짜는 Android version 아래에 있습니다.
 - 소프트웨어 업데이트: System > Software updates(Samsung에서는 Software update).
 - 일부 페이지는 확인 대화상자(Forget network, Reset, Clear storage)를 띄웁니다. 이는 변경 작업으로 취급하며, 작업에서 정확히 그 변경을 요청한 경우에만 확인합니다.

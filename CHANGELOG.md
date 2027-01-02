@@ -4,6 +4,25 @@ Full release notes are on [GitHub Releases](https://github.com/lusor-ai/lusor/re
 The SDK keeps its own changelog in [`packages/sdk/CHANGELOG.md`](packages/sdk/CHANGELOG.md),
 with the same versions as [`@lusor/sdk`](https://www.npmjs.com/package/@lusor/sdk) on npm.
 
+## 0.7.39 (2027-01-02)
+
+### Added
+
+- **Community app skill additions (`skills-unverified/`).**
+  - Added iPhone pages and databases notes for Notion. [#495](https://github.com/lusor-ai/lusor/pull/495) by [@khanhhuy](https://github.com/khanhhuy).
+  - Added Samsung SM-S721B Android 17 notes for Telegram covering `t.me` links, Jump to Date, and post reactions. [#502](https://github.com/lusor-ai/lusor/pull/502) by [@guptabivekprasad-hub](https://github.com/guptabivekprasad-hub).
+
+### Changed
+
+- **Lusor CLI `0.2.16` (`packages/cli`).** Bumped `lusor-ai` (npm) to `0.2.16`, shipping the bundled `@lusor/local` partial-width keyboard swipe guard fix.
+
+### Fixed
+
+- **Partial-width keyboard swipe guard (`packages/local`).** Checked the full horizontal span of a swipe against keyboard bounds in `swipeOffKeyboard()` so swipes starting beside a floating, split, or one-handed iOS keyboard and ending on or crossing keys move above the keyboard. [#501](https://github.com/lusor-ai/lusor/pull/501) by [@Vedbhanushali](https://github.com/Vedbhanushali).
+- **Discarded retry response body cleanup (`packages/sdk`).** Cancelled retryable HTTP error response bodies before backoff without blocking retries or aborts, releasing connections back to the pool while leaving the final response body readable. [#504](https://github.com/lusor-ai/lusor/pull/504) by [@185259536](https://github.com/185259536).
+- **UTF-8 SSE decoding in Python SDK (`packages/sdk-python`).** Decoded server-sent event streams explicitly as UTF-8 instead of falling back to the HTTP transport's default encoding. [#496](https://github.com/lusor-ai/lusor/pull/496) by [@Alikhizar142](https://github.com/Alikhizar142).
+- **Windows and CRLF support in format dist verification (`packages/format`).** Invoked `typescript/bin/tsc` directly through `process.execPath` instead of `npx` and normalized CRLF line endings during `verify:dist` comparison. [#498](https://github.com/lusor-ai/lusor/pull/498) by [@swaraj07ui](https://github.com/swaraj07ui).
+
 ## 0.7.38 (2027-01-02)
 
 ### Added

@@ -47,16 +47,16 @@ On iOS 26.5, Safari does not expose a control named "Find on Page" (a selector f
 7. Tap "Done" on iOS 26.5, or "Close" on iOS 27.3, to close the find bar. The "Address" field comes back in its place.
 
 ## Bookmarks
-- To save: "More" then "Add to Bookmarks". It saves at once, with no dialog to confirm.
+- To save: on iOS 26.5, tap "More" then "Add to Bookmarks"; on iOS 27.3, tap "Page Menu" then "Add to Bookmarks". It saves at once, with no dialog to confirm.
 - The confirmation is a short lived overlay split across two text nodes, "Added to" and "Bookmarks". Matching the whole phrase as one string fails. It also disappears on its own, so read the snapshot straight away or verify in the list instead.
-- To verify or to find one: "More" then "Bookmarks", and read the saved page as a cell carrying the page title. Bookmarks carry the title only, never the address.
+- To verify or to find one: on iOS 26.5, tap "More" then "Bookmarks"; on iOS 27.3, open the Start Page and tap "Bookmarks". Read the saved page as a cell carrying the page title. Bookmarks carry the title only, never the address.
 - A selector for "Bookmarks" does not reach the bookmarks row reliably, but not because it matches part of a longer label. The icon beside that row is itself named "bookmark" on some snapshots and "Bookmarks" on others, so the same selector lands on an icon rather than the row, and is unique on one run and ambiguous on the next. In the bookmarks sheet three separate elements are named exactly "Bookmarks": the heading, the selected tab button and a folder row. Open the bookmarks sheet by ref.
 
 ## Reading List and History
 The bookmarks sheet has three buttons across the top: "Bookmarks", "Reading List" and "History". The sheet's heading reads "Bookmarks" whichever of the three is open, so the heading tells you nothing. Read which button carries selected.
 
 - The sheet reopens on whichever of the three was last used, not on Bookmarks. Check before you read a list.
-- There is no "Add to Reading List" in the More menu. It is in the share sheet: "More", then "Share", then "Add to Reading List". The empty Reading List says the same thing.
+- There is no "Add to Reading List" in the "More" (iOS 26.5) or "Page Menu" (iOS 27.3) menu. It is in the share sheet: tap "More" on iOS 26.5 or "Page Menu" on iOS 27.3, then "Share", then "Add to Reading List". The empty Reading List says the same thing.
 - Signed out of iCloud on the Simulator, that share sheet row closed the sheet and reported success while the Reading List stayed on "No Reading List Items", through three attempts. Treat a Reading List save as unconfirmed until you have opened the Reading List and seen the page in it, and say so if it is not there.
 - History entries carry the title and the full address in one label, like "Example Domain, https://example.com/?from=lusor". Bookmarks carry the title alone. So to find a page by its address, read History, not Bookmarks.
 
@@ -64,9 +64,9 @@ The bookmarks sheet has three buttons across the top: "Bookmarks", "Reading List
 The "Address" field's value begins with an invisible left to right mark before the first character, so its value is not the plain address. Read the value from a snapshot and compare it yourself, ignoring that first character. A selector cannot stand in for that comparison: matching is on whole labels, so "example.com" and "example" both report not found on a page whose address is example.com.
 
 ## iOS 27.3 differences
-Verified on iPhone 16 running iOS 27.3.0 (signed out of iCloud). Most traps above still apply (leading left to right mark on "Address", single ellipsis on "Add Bookmark to...", immediate "Add to Bookmarks" with the split "Added to" / "Bookmarks" toast, signed-out Reading List staying empty after "Add to Reading List", title-only bookmark rows vs title+URL history rows, "Quickly Access All Tabs" first-run notice, singular "1 Tab, Tab Group" vs plural "2 Tabs, Tab Group", and find-bar ref shifts when typing). Key control differences on iOS 27.3:
+Verified on iPhone 16 running iOS 27.3.0 (signed out of iCloud). Most traps above still apply (leading left to right mark on "Address", single ellipsis U+2026 on "Add Bookmark to…", immediate "Add to Bookmarks" with the split "Added to" / "Bookmarks" toast, signed-out Reading List staying empty after "Add to Reading List", title-only bookmark rows vs title+URL history rows, "Quickly Access All Tabs" first-run notice, singular "1 Tab, Tab Group" vs plural "2 Tabs, Tab Group", and find-bar ref shifts when typing). Key control differences on iOS 27.3:
 
-- Bottom bar: holds Back, "Page Menu", "Address", "refresh" and "Tabs" with no separate "More" button. "Share", "Add to Bookmarks", "Add Bookmark to..." and "Find on Page" live inside "Page Menu".
+- Bottom bar: holds Back, "Page Menu", "Address", "refresh" and "Tabs" with no separate "More" button. "Share", "Add to Bookmarks", "Add Bookmark to…" and "Find on Page" live inside "Page Menu".
 - Find on page: tap "Page Menu", then "Find on Page" (not "search document"). Close the find bar with "Close" (not "Done").
 - Bookmarks, Reading List and History: on the Start Page / New Tab screen, a 4-tab bar switches between "Start Page", "Bookmarks", "Reading List" and "History" (first render may show icon labels such as "bookmark", "reading list" and "clock" before text labels appear), and each tab updates its own heading.
 - Tab Overview and Private Browsing: open "Tabs" on the bottom bar and tap "Private, Tab Group" directly (no "Locked Private Browsing" prompt appears when no passcode or Face ID is configured). Open tab cards in Tab Overview may not expose separate top-level "Close" button nodes in the tree.

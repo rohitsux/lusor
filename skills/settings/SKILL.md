@@ -19,10 +19,10 @@ bundle_id: com.apple.Preferences
 ## Android
 - On Samsung, see [Verify display options](references/samsung-display.md) for motion smoothness, screen mode, scheduling and timeout.
 - On stock Android 15 and Pixel builds, see [Stock Android 15 navigation and verification](references/android-stock-15.md) for Settings search, dynamic app counts, split rows, async Wi-Fi loading and About device redaction.
-- The main list on a stock or Pixel phone, top to bottom: Network & internet, Connected devices, Apps, Notifications, Battery, Storage, Sound & vibration, Display, Accessibility, Security & privacy, System, About phone. Samsung puts Wi-Fi and Bluetooth under Connections, and About phone near the bottom.
-- The search field is at the top of the main list ("Search settings"). Type the setting's name and open the matching result. Results show the path under each title.
+- The main list on a stock or Pixel phone, top to bottom: Network & internet, Connected devices, Apps, Notifications, Battery, Storage, Sound & vibration, Display (or Display & touch on stock Android 15 / Pixel), Accessibility, Security & privacy, System, About phone. Samsung One UI puts Wi-Fi and Bluetooth under Connections, and About phone near the bottom.
+- The search field is at the top of the main list ("Search settings", or "Search Settings" on some AOSP Android 15 builds). Type the setting's name and open the matching result. Results show the path under each title.
 - Wi-Fi: Network & internet > Internet. Bluetooth: Connected devices > Connection preferences > Bluetooth. On Samsung, both are under Connections.
-- One app's permissions, notifications or storage: Apps > See all apps, then the app's name.
+- One app's permissions, notifications or storage: Apps > See all ... apps (the button includes the dynamic app count, such as "See all 25 apps", so match by snapshot ref or prefix), then the app's name.
 - Android version and model: About phone. The build number and the security patch date are under Android version.
 - Software updates: System > Software updates, or Software update on Samsung.
 - Some pages open a confirm dialog (Forget network, Reset, Clear storage). Treat them as changes. Only confirm when the task asks for exactly that change.

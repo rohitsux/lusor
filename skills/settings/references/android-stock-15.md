@@ -4,7 +4,7 @@ Observed on Android 15 (API 35, Settings version 15) on a Pixel 7 emulator (`108
 
 ## Resetting to the Settings home screen
 - Opening `com.android.settings` resumes whatever subpage was left open (for example App info or Display & touch) instead of resetting to the root list.
-- Before scrolling for a top-level category, check the snapshot for `Search settings`. If it is missing, press Back until `Search settings` appears.
+- Before scrolling for a top-level category, check the snapshot for `Search settings` (or `Search Settings` on title-cased AOSP builds). If neither is visible, press Back until the search bar appears.
 - Leaving App info after filtering All apps can require up to five Back presses (App info, filtered All apps, soft keyboard, collapsed search bar, Apps, then Settings home). Check the screen after Back presses instead of assuming a fixed count.
 
 ## Reading values and avoiding interactive-only blind spots
@@ -51,8 +51,8 @@ Observed on Android 15 (API 35, Settings version 15) on a Pixel 7 emulator (`108
 - Stop and ask the user before toggling `Airplane mode`, `Wi-Fi`, `Dark theme`, `Data Saver`, `Private DNS`, app permissions or notification switches, or before tapping `Fix connectivity`, `Archive`, `Disable`, `Force stop`, `Clear storage`, `Clear cache`, `Forget` or any Reset option.
 
 ## Real-phone AOSP Android 15 notes
-Verified read-only on a real AOSP-based Android 15 phone. Full snapshots expose row values and summaries (`Brightness level`, `Screen timeout`, `Dark theme`), `Dark theme` uses a split row with a separate `com.android.settings:id/switchWidget` toggle, `Apps` uses a dynamic `See all N apps` button (for example `See all 43 apps`), `All apps` exposes toolbar `Search` and `Navigate up` by content description, `Security & privacy` shows the `App security, device lock, permissions` summary, and `Wi‑Fi` labels in summaries use a non-breaking hyphen (U+2011).
+Verified read-only on a Samsung SM-S9310 running an AOSP-style Android 15 Settings build (distinct from the Samsung One UI Android 16 display reference in [samsung-display.md](samsung-display.md)). Full snapshots expose row values and summaries (`Brightness level`, `Screen timeout`, `Dark theme`), `Dark theme` uses a split row with a separate `com.android.settings:id/switchWidget` toggle, `Apps` uses a dynamic `See all N apps` button (for example `See all 43 apps`), `All apps` exposes toolbar `Search` and `Navigate up` by content description, `Security & privacy` shows the `App security, device lock, permissions` summary, and `Wi‑Fi` labels in summaries use a non-breaking hyphen (U+2011).
 
-Build-label variations seen on non-Pixel AOSP Android 15 builds:
-- The search bar text can be title-cased `Search Settings` (`com.android.settings:id/search_bar_title`) rather than `Search settings`.
-- Top-level rows can read `Display` and `Wallpaper` rather than `Display & touch` and `Wallpaper & style`, and `About phone` can appear above `Security & privacy`, `Location`, `Passwords, passkeys & accounts`, and `Accessibility` rather than at the very bottom.
+Build-label variations observed on that SM-S9310 AOSP-style Android 15 build:
+- The search bar text is title-cased `Search Settings` (`com.android.settings:id/search_bar_title`) rather than `Search settings`. Check for both labels when confirming the Settings root screen.
+- Top-level rows read `Display` and `Wallpaper` rather than `Display & touch` and `Wallpaper & style`, and `About phone` appears above `Security & privacy`, `Location`, `Passwords, passkeys & accounts`, and `Accessibility` rather than at the very bottom.

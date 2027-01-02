@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.2.16] (2027-01-02)
+
+### Fixed
+
+- **Partial-width keyboard swipe guard.** Checked the full horizontal span of a swipe against keyboard bounds in bundled `@lusor/local` `swipeOffKeyboard()` so swipes starting beside a floating, split, or one-handed iOS keyboard and ending on or crossing keys move above the keyboard. [#501](https://github.com/lusor-ai/lusor/pull/501) by [@Vedbhanushali](https://github.com/Vedbhanushali).
+
 ## [0.2.15] (2027-01-02)
 
 ### Security
