@@ -330,6 +330,18 @@ fn is_fullscreen_backdrop(frame: Frame, screen_size: Option<(f64, f64)>) -> bool
     later_area >= 0.85 * screen_area || (later_w >= 0.90 * sw && later_h >= 0.85 * sh)
 }
 
+// An expanded sheet still intercepts touches in the gaps between its controls.
+// Ordinary full-screen roots and dimmers can also be clickable.
+fn is_android_bottom_sheet(el: &InteractElement) -> bool {
+    el.clickable
+        && el.disabled != Some(true)
+        && el
+            .id
+            .as_deref()
+            .and_then(|id| id.rsplit_once(":id/"))
+            .is_some_and(|(_, name)| name == "bottom_sheet" || name.ends_with("_bottom_sheet"))
+}
+
 fn is_interactive_occluder(el: &InteractElement) -> bool {
     if el.clickable
         || el.checked == Some(true)
@@ -560,6 +572,29 @@ fn is_ios_opaque_overlay_class(class: &str) -> bool {
         || short.eq_ignore_ascii_case("UITabBar")
 }
 
+/// Returns `true` for iOS list-row classes (`Cell`, `UITableViewCell`, `UICollectionViewCell`).
+fn is_ios_list_cell_class(class: &str) -> bool {
+    let short = normalize_ios_class_name(class);
+    short.eq_ignore_ascii_case("Cell")
+        || short.eq_ignore_ascii_case("UITableViewCell")
+        || short.eq_ignore_ascii_case("UICollectionViewCell")
+}
+
+/// Returns `true` when an iOS list row must not occlude an earlier non-row control.
+///
+/// Rows scroll underneath navigation bars, tab bars and toolbars rather than painting above
+/// them, but AX compression drops those unlabeled bar wrappers, so the row is the only element
+/// left and paint order alone makes it look like the one on top. Rows still occlude each other.
+fn ios_cell_cannot_occlude(
+    platform: OcclusionPlatform,
+    candidate_class: &str,
+    later_class: &str,
+) -> bool {
+    platform == OcclusionPlatform::Ios
+        && is_ios_list_cell_class(later_class)
+        && !is_ios_list_cell_class(candidate_class)
+}
+
 fn is_ios_excluded_container_class(class: &str) -> bool {
     let short = normalize_ios_class_name(class);
     short.eq_ignore_ascii_case("Other")
@@ -651,7 +686,9 @@ fn build_occluder_meta(
     platform: OcclusionPlatform,
 ) -> Option<OccluderMeta> {
     let rect = ElementRect::from_frame(el.frame)?;
-    if is_fullscreen_backdrop(el.frame, screen_size) {
+    if is_fullscreen_backdrop(el.frame, screen_size)
+        && !(platform == OcclusionPlatform::Android && is_android_bottom_sheet(el))
+    {
         return Some(OccluderMeta {
             rect,
             can_occlude: false,
@@ -720,7 +757,8 @@ fn occluder_rank(
 /// layers (1 px tolerance), full-screen backdrop scrims, transparent system bar chrome, unlabeled
 /// non-interactive wrappers, plain Android views with only a resource id, non-interactive Android
 /// layout containers other than side drawer panels, non-interactive plain Android `TextView`
-/// labels, and transparent pass-through iOS containers. On iOS, clear opaque bars and overlays
+/// labels, transparent pass-through iOS containers, and iOS list rows over earlier
+/// non-row controls. On iOS, clear opaque bars and overlays
 /// (`Toolbar`, `NavigationBar`, `TabBar`, `Alert`, `Sheet`) and interactive controls count as
 /// occluders.
 /// When multiple overlays cover the center, prefers the smallest-area interactive match
@@ -743,6 +781,9 @@ pub fn occluded_by_later_element(
             continue;
         };
         if !later_meta.can_occlude || !later_meta.rect.contains_point(cx, cy) {
+            continue;
+        }
+        if ios_cell_cannot_occlude(platform, &el.class, &later.class) {
             continue;
         }
         if later_meta
@@ -792,13 +833,16 @@ pub fn compute_occluders(
             if !later.can_occlude || !later.rect.contains_point(cx, cy) {
                 continue;
             }
+            let j = idx + 1 + offset;
+            if ios_cell_cannot_occlude(platform, &elements[idx].class, &elements[j].class) {
+                continue;
+            }
             if later
                 .rect
                 .is_contained_within(el_meta.rect, OCCLUSION_CONTAINMENT_TOLERANCE_PX)
             {
                 continue;
             }
-            let j = idx + 1 + offset;
             let is_better = best.is_none_or(|(b_int, b_area, b_j)| {
                 occluder_rank(later.interactive, later.rect.area, j)
                     > occluder_rank(b_int, b_area, b_j)
@@ -1875,7 +1919,8 @@ fn normalize_words(raw: &str) -> String {
 }
 
 /// Drops invisible format characters, collapses whitespace runs into one space, trims both ends,
-/// and folds Unicode hyphens onto `-`. Keeps letter case, unlike [`normalize_words`].
+/// and folds Unicode hyphens onto `-` and the ellipsis `…` (U+2026) onto `...`. Keeps letter case,
+/// unlike [`normalize_words`].
 fn collapse_words(raw: &str) -> String {
     let mut out = String::with_capacity(raw.len());
     let mut need_space = false;
@@ -1895,6 +1940,7 @@ fn collapse_words(raw: &str) -> String {
         }
         match ch {
             '\u{2010}' | '\u{2011}' | '\u{2012}' | '\u{2212}' => out.push('-'),
+            '\u{2026}' => out.push_str("..."),
             other => out.push(other),
         }
     }
@@ -4244,6 +4290,35 @@ mod tests {
             match_elements(&els, &Selector::text("Harlem Line")).len(),
             1
         );
+    }
+
+    #[test]
+    fn folds_ellipsis_in_text_and_desc_selectors() {
+        let single = vec![
+            sample_el("Search\u{2026}", None, None, "Button", [0, 0, 100, 40]),
+            sample_el("", Some("More\u{2026}"), None, "Button", [0, 50, 100, 40]),
+        ];
+        let dots = vec![
+            sample_el("Search...", None, None, "Button", [0, 0, 100, 40]),
+            sample_el("", Some("More..."), None, "Button", [0, 50, 100, 40]),
+        ];
+
+        // Either spelling in the selector matches either spelling in the label.
+        for els in [&single, &dots] {
+            for suffix in ["...", "\u{2026}"] {
+                let text = format!("Search{suffix}");
+                let desc = format!("More{suffix}");
+                assert_eq!(match_elements(els, &Selector::text(&text)).len(), 1);
+                assert_eq!(match_elements(els, &Selector::desc(&desc)).len(), 1);
+                assert_eq!(
+                    match_elements(els, &Selector::text(&text).with_exact(false)).len(),
+                    1
+                );
+            }
+            // The ellipsis is folded, not dropped, so exact matching stays exact.
+            assert_eq!(match_elements(els, &Selector::text("Search")).len(), 0);
+            assert_eq!(match_elements(els, &Selector::text("Search..")).len(), 0);
+        }
     }
 
     #[test]
@@ -6704,6 +6779,55 @@ mod tests {
     }
 
     #[test]
+    fn expanded_bottom_sheet_covers_header_but_not_its_own_controls() {
+        let screen = Some((1080.0, 2340.0));
+        let back = sample_el(
+            "Back",
+            None,
+            None,
+            "android.widget.Button",
+            [0, 99, 168, 168],
+        );
+        let mut dimmer = sample_el(
+            "",
+            Some("Dismiss"),
+            Some("com.example:id/background_dimmer"),
+            "android.view.View",
+            [0, 99, 1080, 2196],
+        );
+        dimmer.clickable = true;
+        let mut sheet = sample_el(
+            "",
+            None,
+            Some("com.example:id/layout_container_bottom_sheet"),
+            "android.widget.FrameLayout",
+            dimmer.frame,
+        );
+        sheet.clickable = true;
+        let close = sample_el(
+            "Close",
+            None,
+            None,
+            "android.widget.Button",
+            [900, 120, 120, 120],
+        );
+        let mut elements = vec![back, dimmer, sheet, close];
+        for height in [1201, 2196] {
+            elements[2].frame[3] = height;
+            assert_eq!(
+                compute_occluders(&elements, screen),
+                vec![Some(2), None, None, None]
+            );
+            assert_eq!(occluded_by_later_element(&elements, screen, 0), Some(2));
+        }
+        elements[2].clickable = false;
+        assert_eq!(compute_occluders(&elements, screen)[0], None);
+        elements[2].clickable = true;
+        elements[2].id = Some("com.example:id/bottom_sheet_container".into());
+        assert_eq!(compute_occluders(&elements, screen)[0], None);
+    }
+
+    #[test]
     fn gmail_drawer_covers_compose_between_rows() {
         let screen = Some((1080.0, 2400.0));
         let compose = sample_el(
@@ -7593,6 +7717,63 @@ mod tests {
     }
 
     #[test]
+    fn occluded_by_later_element_skips_ios_list_rows_over_earlier_controls() {
+        // Settings > Accessibility on an iPhone 17 Pro Simulator (iOS 26.5, 402x874), scrolled
+        // down. The row has scrolled under the navigation bar, and AX compression drops the
+        // unlabeled bar wrapper, so the row is the only element left and it contains the back
+        // button's center. The back button is tappable and must not be reported as covered.
+        let screen = Some((402.0, 874.0));
+        let elements = vec![
+            sample_el("Settings", None, None, "Button", [16, 62, 44, 44]),
+            sample_el(
+                "Accessibility",
+                None,
+                None,
+                "StaticText",
+                [151, 72, 100, 25],
+            ),
+            sample_el("Display & Text Size", None, None, "Cell", [20, 70, 362, 57]),
+        ];
+        let expected = vec![None, None, None];
+        assert_eq!(compute_occluders(&elements, screen), expected);
+        for (idx, exp) in expected.iter().enumerate() {
+            assert_eq!(occluded_by_later_element(&elements, screen, idx), *exp);
+        }
+
+        // One row still occludes another, so a sticky or overlapping row keeps working.
+        for cls in ["Cell", "XCUIElementTypeCell"] {
+            let rows = vec![
+                sample_el("Underlying Row", None, None, cls, [20, 70, 362, 57]),
+                sample_el("Sticky Row", None, None, cls, [20, 80, 362, 57]),
+            ];
+            assert_eq!(
+                compute_occluders(&rows, screen),
+                vec![Some(1), None],
+                "expected {cls} to still occlude another row"
+            );
+            assert_eq!(occluded_by_later_element(&rows, screen, 0), Some(1));
+        }
+
+        // The gate is iOS only. The same geometry with an Android candidate still reports the
+        // row as an occluder, so dropping the platform check would fail here.
+        let mut android_row =
+            sample_el("Display & Text Size", None, None, "Cell", [20, 70, 362, 57]);
+        android_row.clickable = true;
+        let android = vec![
+            sample_el(
+                "Back",
+                None,
+                None,
+                "android.widget.ImageButton",
+                [16, 62, 44, 44],
+            ),
+            android_row,
+        ];
+        assert_eq!(compute_occluders(&android, screen)[0], Some(1));
+        assert_eq!(occluded_by_later_element(&android, screen, 0), Some(1));
+    }
+
+    #[test]
     fn occluded_by_later_element_detects_ios_nav_bar_tab_bar_alert_and_sheet_overlays() {
         let screen = Some((393.0, 852.0));
 
@@ -7684,7 +7865,6 @@ mod tests {
             "TextField",
             "XCUIElementTypeSecureTextField",
             "SearchField",
-            "XCUIElementTypeCell",
             "SegmentedControl",
         ];
         for cls in interactive_classes {
@@ -7702,6 +7882,29 @@ mod tests {
                 Some(1),
                 "expected single-element check for {cls} to match"
             );
+        }
+
+        // A list row is deliberately not in that sweep. Rows scroll underneath bar chrome
+        // rather than painting above it, so they never occlude an earlier non-row control.
+        for cls in [
+            "Cell",
+            "XCUIElementTypeCell",
+            "UITableViewCell",
+            "UICollectionViewCell",
+        ] {
+            // clickable, so the row would occlude on its own merits without the exemption
+            let mut row = sample_el("Row", None, None, cls, [20, 290, 260, 64]);
+            row.clickable = true;
+            let elements = vec![
+                sample_el("Target", None, None, "Button", [50, 300, 200, 44]),
+                row,
+            ];
+            assert_eq!(
+                compute_occluders(&elements, screen),
+                vec![None, None],
+                "expected iOS list row {cls} not to occlude an earlier control"
+            );
+            assert_eq!(occluded_by_later_element(&elements, screen, 0), None);
         }
     }
 
