@@ -196,11 +196,10 @@ export class Stream<T> implements AsyncIterable<T> {
                             eventType = line.slice(EVENT_PREFIX.length).trim();
                             continue;
                         }
-                        const prefixIndex = line.indexOf(this.prefix);
-                        if (prefixIndex === -1) {
+                        if (!line.startsWith(this.prefix)) {
                             continue;
                         }
-                        const val = line.slice(prefixIndex + this.prefix.length).trim();
+                        const val = line.slice(this.prefix.length).trim();
                         dataValue = dataValue != null ? `${dataValue}\n${val}` : val;
                     } else {
                         if (this.streamTerminator != null && line.includes(this.streamTerminator)) {

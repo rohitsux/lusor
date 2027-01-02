@@ -47,3 +47,21 @@ test("plain iteration leaves install event payloads unchanged", async () => {
     for await (const data of stream) received.push(data);
     expect(received).toEqual([{}, {}]);
 });
+
+test("SSE comments and unknown fields containing data: cannot inject events", async () => {
+    const stream = events(
+        ': data: {"comment":true}\n\n',
+        'metadata: {"ignored":true}\n\n',
+        'event: ready\ndata: {"label":"data: inside a value"}\n\n',
+    );
+    const received = [];
+    for await (const { event, data } of stream.withMetadata()) received.push({ event, data });
+    expect(received).toEqual([{ event: "ready", data: { label: "data: inside a value" } }]);
+});
+
+test("a keepalive containing data: does not interrupt a split event", async () => {
+    const stream = events('data: {"ready":\r\n: da', "ta: heartbeat\r\ndata: true}\r\n\r\n");
+    const received = [];
+    for await (const data of stream) received.push(data);
+    expect(received).toEqual([{ ready: true }]);
+});
