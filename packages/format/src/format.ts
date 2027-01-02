@@ -118,10 +118,23 @@ function shownText(node: StructuredNode): string {
 
 // ─── Per-verbosity line formatters ─────────────────────────────────────────────
 
-/** Format an optional short resource_id attribute without letting `"` break the attribute delimiter. */
+/**
+ * A class name or resource id, kept on one line and inside its attribute quotes: control characters
+ * and Unicode line separators become JSON string escapes, `"` becomes `&quot;`. A backslash stays as is.
+ */
+function shownName(name: string): string {
+  return sanitizeForPrompt(name).replace(/["\u0000-\u001f\u007f-\u009f\u2028\u2029\ud800-\udfff]/gu, (char) => {
+    if (char === '"') return '&quot;';
+    const escaped = JSON.stringify(char).slice(1, -1);
+    // JSON leaves DEL, C1 and the separators U+2028 and U+2029 as they are.
+    return escaped === char ? `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}` : escaped;
+  });
+}
+
+/** Format an optional short resource_id attribute. */
 function formatIdAttr(resourceId: string | null | undefined): string {
   if (!resourceId || resourceId.length === 0) return '';
-  return ` id="${sanitizeForPrompt(shortResourceId(resourceId)).replace(/"/g, '&quot;')}"`;
+  return ` id="${shownName(shortResourceId(resourceId))}"`;
 }
 
 /**
@@ -135,8 +148,8 @@ function formatIdAttr(resourceId: string | null | undefined): string {
  *
  *   indent      = "    ".repeat(depth)
  *   prefix      = `[N]` for interactive nodes, else ""
- *   class_short = sanitizeForPrompt(short class name)
- *   id_attr     = ` id="<sanitised short resource id>"` or "" if absent
+ *   class_short = shownName(short class name)
+ *   id_attr     = ` id="<shownName(short resource id)>"` or "" if absent
  *   text_part   = ` "<display text>"` (JSON string escapes) or "" if empty
  *   state       = ` Checked` / ` Unchecked` / ` Selected`, ` Disabled` or ""
  *   bounds_str  = `  [L,T][R,B]`  (two spaces before the bracket — yes, two)
@@ -146,7 +159,7 @@ function formatLineDefault(
   prefix: string,
 ): string {
   const indent = '    '.repeat(node.depth);
-  const classShort = sanitizeForPrompt(shortClassName(node.class_name));
+  const classShort = shownName(shortClassName(node.class_name));
 
   const idAttr = formatIdAttr(node.resource_id);
 
@@ -177,7 +190,7 @@ function formatLineCompact(
   node: StructuredNode,
   prefix: string,
 ): string {
-  const classShort = sanitizeForPrompt(shortClassName(node.class_name));
+  const classShort = shownName(shortClassName(node.class_name));
   const text = shownText(node);
   const textPart = text.length === 0 ? '' : ` ${text}`;
 
@@ -213,8 +226,8 @@ function formatLineFull(
   prefix: string,
 ): string {
   const indent = '    '.repeat(node.depth);
-  const classShort = sanitizeForPrompt(shortClassName(node.class_name));
-  const classFull = sanitizeForPrompt(node.class_name);
+  const classShort = shownName(shortClassName(node.class_name));
+  const classFull = shownName(node.class_name);
 
   const idAttr = formatIdAttr(node.resource_id);
 

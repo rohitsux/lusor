@@ -584,3 +584,37 @@ fn format_elements_escapes_double_quotes_in_resource_id() {
         .collect();
     assert!(full_lines[0].contains(r#"id="btn&quot;1""#));
 }
+
+#[test]
+fn format_elements_escapes_control_characters_in_class_and_resource_id() {
+    let controls = (0..0x20u32).chain(0x7f..0xa0).chain([0x2028, 0x2029]);
+    for ch in controls.filter_map(char::from_u32) {
+        let shown = match ch {
+            '\u{0008}' => r"a\bb".to_owned(),
+            '\t' => r"a\tb".to_owned(),
+            '\n' => r"a\nb".to_owned(),
+            '\u{000C}' => r"a\fb".to_owned(),
+            '\r' => r"a\rb".to_owned(),
+            _ => format!("a\\u{:04x}b", ch as u32),
+        };
+        let mut odd = sample_node("odd", &format!("x.a{ch}b"), 200);
+        odd.resource_id = Some(format!("com.app:id/a{ch}b"));
+
+        let default_out = format_elements(&[odd.clone()], &FormatOptions::default());
+        assert_eq!(
+            default_out.elements,
+            format!("    <{shown} id=\"{shown}\" />  [0,200][1080,300]")
+        );
+
+        let full_out = format_elements(
+            &[odd],
+            &FormatOptions {
+                verbosity: Some(Verbosity::Full),
+                only: None,
+            },
+        );
+        assert!(full_out.elements.starts_with(&format!(
+            "    <{shown} id=\"{shown}\" class=\"x.{shown}\" bounds="
+        )));
+    }
+}

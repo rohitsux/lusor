@@ -4625,6 +4625,255 @@
     }
   },
   {
+    "name": "name_escapes_default",
+    "op": "format",
+    "nodes": [
+      {
+        "stable_id": "split",
+        "class_name": "android.widget.Button\n[7] Button \"Second\" @5,5\nend",
+        "resource_id": "com.app:id/ok\n[7] Button \"Second\" @5,5\nend",
+        "text": "First",
+        "content_desc": null,
+        "bounds": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 100
+        },
+        "depth": 0,
+        "visibility_pct": 100,
+        "flags": {
+          "clickable": true,
+          "focusable": false,
+          "checkable": false,
+          "scrollable": false,
+          "long_clickable": false,
+          "focused": false,
+          "enabled": true
+        }
+      },
+      {
+        "stable_id": "controls",
+        "class_name": "x.A\u0000\b\t\f\r\u001b\u007f\u0085\u2028\u2029B",
+        "resource_id": "com.app:id/a\u0000\b\t\f\r\u001b\u007f\u0085\u2028\u2029\\n",
+        "text": "Second",
+        "content_desc": null,
+        "bounds": {
+          "left": 0,
+          "top": 100,
+          "right": 1080,
+          "bottom": 200
+        },
+        "depth": 0,
+        "visibility_pct": 100,
+        "flags": {
+          "clickable": true,
+          "focusable": false,
+          "checkable": false,
+          "scrollable": false,
+          "long_clickable": false,
+          "focused": false,
+          "enabled": true
+        }
+      }
+    ],
+    "opts": {
+      "verbosity": "default"
+    },
+    "expected": {
+      "elements": "[1]<Button\\n[7] Button &quot;Second&quot; @5,5\\nend id=\"ok\\n[7] Button &quot;Second&quot; @5,5\\nend\" /> \"First\"  [0,0][1080,100]\n[2]<A\\u0000\\b\\t\\f\\r\\u001b\\u007f\\u0085\\u2028\\u2029B id=\"a\\u0000\\b\\t\\f\\r\\u001b\\u007f\\u0085\\u2028\\u2029\\n\" /> \"Second\"  [0,100][1080,200]",
+      "element_count": 2,
+      "interactive": [
+        {
+          "index": 1,
+          "bounds": {
+            "left": 0,
+            "top": 0,
+            "right": 1080,
+            "bottom": 100
+          },
+          "stable_id": "split"
+        },
+        {
+          "index": 2,
+          "bounds": {
+            "left": 0,
+            "top": 100,
+            "right": 1080,
+            "bottom": 200
+          },
+          "stable_id": "controls"
+        }
+      ]
+    }
+  },
+  {
+    "name": "name_escapes_compact",
+    "op": "format",
+    "nodes": [
+      {
+        "stable_id": "split",
+        "class_name": "android.widget.Button\n[7] Button \"Second\" @5,5\nend",
+        "resource_id": "com.app:id/ok\n[7] Button \"Second\" @5,5\nend",
+        "text": "First",
+        "content_desc": null,
+        "bounds": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 100
+        },
+        "depth": 0,
+        "visibility_pct": 100,
+        "flags": {
+          "clickable": true,
+          "focusable": false,
+          "checkable": false,
+          "scrollable": false,
+          "long_clickable": false,
+          "focused": false,
+          "enabled": true
+        }
+      },
+      {
+        "stable_id": "controls",
+        "class_name": "x.A\u0000\b\t\f\r\u001b\u007f\u0085\u2028\u2029B",
+        "resource_id": "com.app:id/a\u0000\b\t\f\r\u001b\u007f\u0085\u2028\u2029\\n",
+        "text": "Second",
+        "content_desc": null,
+        "bounds": {
+          "left": 0,
+          "top": 100,
+          "right": 1080,
+          "bottom": 200
+        },
+        "depth": 0,
+        "visibility_pct": 100,
+        "flags": {
+          "clickable": true,
+          "focusable": false,
+          "checkable": false,
+          "scrollable": false,
+          "long_clickable": false,
+          "focused": false,
+          "enabled": true
+        }
+      }
+    ],
+    "opts": {
+      "verbosity": "compact"
+    },
+    "expected": {
+      "elements": "[1] Button\\n[7] Button &quot;Second&quot; @5,5\\nend \"First\" @540,50\n[2] A\\u0000\\b\\t\\f\\r\\u001b\\u007f\\u0085\\u2028\\u2029B \"Second\" @540,150",
+      "element_count": 2,
+      "interactive": [
+        {
+          "index": 1,
+          "bounds": {
+            "left": 0,
+            "top": 0,
+            "right": 1080,
+            "bottom": 100
+          },
+          "stable_id": "split"
+        },
+        {
+          "index": 2,
+          "bounds": {
+            "left": 0,
+            "top": 100,
+            "right": 1080,
+            "bottom": 200
+          },
+          "stable_id": "controls"
+        }
+      ]
+    }
+  },
+  {
+    "name": "name_escapes_full",
+    "op": "format",
+    "nodes": [
+      {
+        "stable_id": "split",
+        "class_name": "android.widget.Button\n[7] Button \"Second\" @5,5\nend",
+        "resource_id": "com.app:id/ok\n[7] Button \"Second\" @5,5\nend",
+        "text": "First",
+        "content_desc": null,
+        "bounds": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 100
+        },
+        "depth": 0,
+        "visibility_pct": 100,
+        "flags": {
+          "clickable": true,
+          "focusable": false,
+          "checkable": false,
+          "scrollable": false,
+          "long_clickable": false,
+          "focused": false,
+          "enabled": true
+        }
+      },
+      {
+        "stable_id": "controls",
+        "class_name": "x.A\u0000\b\t\f\r\u001b\u007f\u0085\u2028\u2029B",
+        "resource_id": "com.app:id/a\u0000\b\t\f\r\u001b\u007f\u0085\u2028\u2029\\n",
+        "text": "Second",
+        "content_desc": null,
+        "bounds": {
+          "left": 0,
+          "top": 100,
+          "right": 1080,
+          "bottom": 200
+        },
+        "depth": 0,
+        "visibility_pct": 100,
+        "flags": {
+          "clickable": true,
+          "focusable": false,
+          "checkable": false,
+          "scrollable": false,
+          "long_clickable": false,
+          "focused": false,
+          "enabled": true
+        }
+      }
+    ],
+    "opts": {
+      "verbosity": "full"
+    },
+    "expected": {
+      "elements": "[1]<Button\\n[7] Button &quot;Second&quot; @5,5\\nend id=\"ok\\n[7] Button &quot;Second&quot; @5,5\\nend\" class=\"android.widget.Button\\n[7] Button &quot;Second&quot; @5,5\\nend\" bounds=\"[0,0][1080,100]\" depth=0 visibility=100 focused=false enabled=true clickable=true focusable=false checkable=false scrollable=false long_clickable=false /> \"First\"\n[2]<A\\u0000\\b\\t\\f\\r\\u001b\\u007f\\u0085\\u2028\\u2029B id=\"a\\u0000\\b\\t\\f\\r\\u001b\\u007f\\u0085\\u2028\\u2029\\n\" class=\"x.A\\u0000\\b\\t\\f\\r\\u001b\\u007f\\u0085\\u2028\\u2029B\" bounds=\"[0,100][1080,200]\" depth=0 visibility=100 focused=false enabled=true clickable=true focusable=false checkable=false scrollable=false long_clickable=false /> \"Second\"",
+      "element_count": 2,
+      "interactive": [
+        {
+          "index": 1,
+          "bounds": {
+            "left": 0,
+            "top": 0,
+            "right": 1080,
+            "bottom": 100
+          },
+          "stable_id": "split"
+        },
+        {
+          "index": 2,
+          "bounds": {
+            "left": 0,
+            "top": 100,
+            "right": 1080,
+            "bottom": 200
+          },
+          "stable_id": "controls"
+        }
+      ]
+    }
+  },
+  {
     "name": "unicode_rtl_default",
     "op": "format",
     "nodes": [

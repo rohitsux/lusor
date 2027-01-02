@@ -266,18 +266,27 @@ fn write_indent(buf: &mut String, depth: usize) {
     }
 }
 
+/// Writes a class name or resource id on one line and inside its attribute quotes: control characters
+/// and Unicode line separators become JSON string escapes, `"` becomes `&quot;`. A backslash stays as is.
+fn write_shown_name(buf: &mut String, name: &str) {
+    for ch in sanitize_for_prompt(name).chars() {
+        match ch {
+            '"' => buf.push_str("&quot;"),
+            '\\' => buf.push(ch),
+            // JSON leaves DEL, C1 and the separators U+2028 and U+2029 as they are.
+            '\u{007F}'..='\u{009F}' | '\u{2028}' | '\u{2029}' => {
+                let _ = write!(buf, "\\u{:04x}", ch as u32);
+            }
+            _ => json_escape_into(buf, ch.encode_utf8(&mut [0; 4])),
+        }
+    }
+}
+
 fn write_id_attr(buf: &mut String, resource_id: Option<&str>) {
     if let Some(res) = resource_id {
         if !res.is_empty() {
-            let sanitized = sanitize_for_prompt(short_resource_id(res));
             buf.push_str(" id=\"");
-            let mut rest = sanitized.as_str();
-            while let Some(idx) = rest.find('"') {
-                buf.push_str(&rest[..idx]);
-                buf.push_str("&quot;");
-                rest = &rest[idx + 1..];
-            }
-            buf.push_str(rest);
+            write_shown_name(buf, short_resource_id(res));
             buf.push('"');
         }
     }
@@ -297,7 +306,7 @@ fn format_line_default(buf: &mut String, node: &StructuredNode, prefix: &str, di
     write_indent(buf, node.depth);
     buf.push_str(prefix);
     buf.push('<');
-    buf.push_str(&sanitize_for_prompt(short_class_name(&node.class_name)));
+    write_shown_name(buf, short_class_name(&node.class_name));
     write_id_attr(buf, node.resource_id.as_deref());
     buf.push_str(" />");
     write_shown_text_part(buf, node, display);
@@ -311,7 +320,7 @@ fn format_line_compact(buf: &mut String, node: &StructuredNode, prefix: &str, di
         buf.push_str(prefix);
         buf.push(' ');
     }
-    buf.push_str(&sanitize_for_prompt(short_class_name(&node.class_name)));
+    write_shown_name(buf, short_class_name(&node.class_name));
     write_shown_text_part(buf, node, display);
     write_state_markers(buf, node);
     let cx = js_round_midpoint(i64::from(node.bounds.left), i64::from(node.bounds.right));
@@ -323,10 +332,10 @@ fn format_line_full(buf: &mut String, node: &StructuredNode, prefix: &str, displ
     write_indent(buf, node.depth);
     buf.push_str(prefix);
     buf.push('<');
-    buf.push_str(&sanitize_for_prompt(short_class_name(&node.class_name)));
+    write_shown_name(buf, short_class_name(&node.class_name));
     write_id_attr(buf, node.resource_id.as_deref());
     buf.push_str(" class=\"");
-    buf.push_str(&sanitize_for_prompt(&node.class_name));
+    write_shown_name(buf, &node.class_name);
     buf.push('"');
     let b = &node.bounds;
     let f = &node.flags;

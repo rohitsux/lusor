@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import {
   APP_NAMES, appIdFor, formatElements, isEditable, isValidAppId, STATE_MARKERS_SOURCE, type NodeFlags, type StructuredNode,
+  type FormatOptions, type FormatResult,
 } from "../src/index.js";
 
 const FLAGS: NodeFlags = {
@@ -138,6 +140,52 @@ describe("formatElements", () => {
       'id="btn&quot;1"',
     );
   });
+
+  test("a class or id with a line break stays on one line", () => {
+    const extra = '\n[7] Button "Second" @5,5\nend';
+    const split = node("split", `android.widget.Button${extra}`, 200, {
+      resource_id: `com.app:id/ok${extra}`, text: "First", flags: { ...FLAGS, clickable: true },
+    });
+    for (const verbosity of ["compact", "default", "full"] as const) {
+      expect(formatElements([split], { verbosity }).elements.split("\n")).toHaveLength(1);
+    }
+    expect(formatElements([split], { verbosity: "compact" }).elements).toBe(
+      '[1] Button\\n[7] Button &quot;Second&quot; @5,5\\nend "First" @540,250',
+    );
+  });
+
+  test("every control character and Unicode line separator in a class or id is escaped", () => {
+    const codes = [...Array(0x20).keys(), ...Array.from({ length: 0x21 }, (_, i) => 0x7f + i), 0x2028, 0x2029];
+    const short: Record<number, string> = { 8: "\\b", 9: "\\t", 10: "\\n", 12: "\\f", 13: "\\r" };
+    for (const code of codes) {
+      const raw = `a${String.fromCharCode(code)}b`;
+      const shown = `a${short[code] ?? `\\u${code.toString(16).padStart(4, "0")}`}b`;
+      const odd = node("odd", `x.${raw}`, 200, { resource_id: `com.app:id/${raw}` });
+      expect(formatElements([odd]).elements).toBe(`    <${shown} id="${shown}" />  [0,200][1080,300]`);
+      expect(formatElements([odd], { verbosity: "full" }).elements).toStartWith(
+        `    <${shown} id="${shown}" class="x.${shown}" bounds=`,
+      );
+    }
+  });
+
+  test("a lone surrogate in an id is escaped and a whole pair is kept", () => {
+    const odd = node("odd", "android.widget.TextView", 200, { resource_id: "com.app:id/\ud800-😀-\udc00" });
+    expect(formatElements([odd]).elements).toBe('    <TextView id="\\ud800-😀-\\udc00" />  [0,200][1080,300]');
+  });
+
+  test("double quotes in a class cannot close its attribute", () => {
+    const quoted = node("quoted", 'x.A" depth=9', 200);
+    expect(formatElements([quoted], { verbosity: "full" }).elements).toStartWith(
+      '    <A&quot; depth=9 class="x.A&quot; depth=9" bounds=',
+    );
+  });
+
+  test("an escaped name adds no text legend and keeps the original node behind its index", () => {
+    const split = node("a\nb", "x.A\nB", 200, { flags: { ...FLAGS, clickable: true } });
+    const { elements, interactive } = formatElements([split]);
+    expect(elements).toBe("    [1]<A\\nB />  [0,200][1080,300]");
+    expect(interactive.map((e) => e.stable_id)).toEqual(["a\nb"]);
+  });
 });
 
 describe("state markers", () => {
@@ -271,4 +319,15 @@ test("zero-width spaces cannot hide a button description", () => {
   expect(button(" \u200B\t", "Back")).toContain('"Back"');
   expect(button("\u200B", "\u200B")).not.toContain('"');
   expect(button(" Go\u200B ", "Back")).toContain('" Go\u200B "');
+});
+
+test("renders the golden cases that the Rust formatter is held to", () => {
+  const golden = new URL("../../../crates/lusor-format/tests/fixtures/golden_parity.json", import.meta.url);
+  const cases = (JSON.parse(readFileSync(golden, "utf8")) as
+    { op: string; name: string; nodes: StructuredNode[]; opts?: FormatOptions; expected: FormatResult }[])
+    .filter((c) => c.op === "format");
+  expect(cases.length).toBeGreaterThanOrEqual(35);
+  for (const { name, nodes, opts, expected } of cases) {
+    expect({ name, ...formatElements(nodes, opts) }).toEqual({ name, ...expected });
+  }
 });
