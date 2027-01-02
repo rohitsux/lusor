@@ -21,6 +21,7 @@ bundle_id: com.google.Maps
 - **검색 결과 가려짐.** 검색 후 지도 위의 결과 시트가 가려진 상태로 보고되는 경우가 많고(ref에 `[occluded by eNNN]`이 표시됨), 결과 카드 안의 장소 이름이 스냅샷에서 빠질 수 있어 카드가 화면에 보이더라도 텍스트로 결과를 탭하면 `not_found`가 반환될 수 있습니다. `phone screenshot`을 찍어 화면에 보이는 카드를 좌표로 탭하거나, "View map"이 표시되면 이를 탭해 지도 핀을 드러냅니다. 가려진 ref를 탭할 수 있다고 가정하지 않습니다.
 - **목록에 저장하려면 로그인이 필요합니다.** 로그아웃된 기기에서 장소 시트의 "Save [place] to lists"를 탭하면 "Add account" 대화상자가 열립니다. 작업이 명시적으로 요청하지 않았다면 취소하고 로그인하지 않습니다. 로그인이 필요하면 멈추고 사용자에게 묻습니다.
 - **길찾기 로그인 유도.** 로그아웃된 기기에서 길찾기 화면에 가려진 "Sign in" 버튼이 표시될 수 있습니다. 경로 보기를 막지 않으므로 작업에 저장된 경로가 필요하지 않으면 무시합니다.
+- 실제 Android 16 휴대폰에서는 Maps가 이전 세션의 길찾기 화면이나 장소 카드로 다시 열리거나, 장소 시트에 Overview, Reviews, Photos 탭이 없거나, 배경 노드가 가려진 상태로 트리에 남아 있거나, 설명으로 Directions를 탭할 때 `ambiguous_match`로 실패하면 [references/android-16-real-phone-place-and-directions.ko.md](references/android-16-real-phone-place-and-directions.ko.md)를 읽습니다.
 
 ## 검색
 1. "Search here"를 탭하고 장소 이름을 입력한 뒤 Enter를 누릅니다.
@@ -38,6 +39,7 @@ bundle_id: com.google.Maps
 - Directions를 탭해 이동 수단을 고르고 경로, 소요 시간, 거리를 읽습니다.
 - 명시적으로 요청받지 않았다면 실시간 내비게이션을 시작하는 Start를 탭하지 않습니다.
 - 요청한 이동 수단의 소요 시간, 거리, 경로 이름을 보고합니다.
+- Android에서는 [references/android-directions.ko.md](references/android-directions.ko.md)를 먼저 읽습니다. Avoid tolls 같은 저장된 경로 옵션이 운전 소요 시간을 바꾸거나 콜드 스타트 후 무시될 수 있습니다.
 
 ## 위치 및 개인정보
 - 지도 위의 위치 서비스 경고는 기기 위치가 꺼져 있다는 뜻입니다. 기기 위치가 필요한 작업이 아니면 켜지 않습니다. 위치가 필요하다면 먼저 사용자에게 묻습니다.
@@ -50,6 +52,7 @@ bundle_id: com.google.Maps
 
 ## 참고 가이드
 - [Android 특이 동작: 가려짐, 저장 로그인 게이트](references/android-quirks.ko.md): 평가 중 확인한 Android 전용 주의사항입니다.
+- [references/android-16-real-phone-place-and-directions.ko.md](references/android-16-real-phone-place-and-directions.ko.md): 실행 시 복원된 길찾기 화면, Overview, Reviews, Photos 탭이 없는 장소 시트, 가려진 배경 노드, 중복된 Save와 Share 노드, 모호한 Directions 탭에 대한 실제 Android 16 휴대폰 확인 내용입니다.
 - [구형 Android 레이아웃과 느린 화면 복구](references/android-old-layout-recovery.ko.md): 검색 힌트를 선택하지 못하거나, 화면 전환이 트리를 방해하거나, Reviews가 다른 탭 뒤에 숨겨져 있거나, 다중 경유지 거리를 확인해야 할 때 읽습니다.
 - [Android에서 리뷰 읽기](references/android-reviews.ko.md): 한 장소의 리뷰 안에서 검색하거나 정렬하거나 주제를 바꾸기 전에 읽습니다. 이전 주제가 정렬을 바꿔도 남아 있을 수 있습니다.
 - [Android 휠체어 접근성 확인](references/wheelchair-access.ko.md): 장소를 비교할 때 출입구, 주차장, 화장실의 휠체어 접근성을 확인하는 방법입니다.
@@ -57,6 +60,7 @@ bundle_id: com.google.Maps
 - [references/filters-and-layers.ko.md](references/filters-and-layers.ko.md): Layers 시트, Explore 칩, 카테고리 필터 칩, 전체 Filters 시트 안내입니다.
 - [references/directions-and-routes.ko.md](references/directions-and-routes.ko.md): 장소 시트, Directions 컨트롤, 이동 수단, 계산된 경로 화면 안내입니다.
 - [references/android-stops-along-route.ko.md](references/android-stops-along-route.ko.md): Android에서 가는 길에 주유소, 음식점 또는 다른 경유지를 찾고, 경유지를 주행 순서대로 정리하며, 늘어나는 시간을 보고합니다.
+- [references/android-directions.ko.md](references/android-directions.ko.md): 경로 링크, 저장된 경로 옵션, 대중교통 시간, 경유지 등 Android 길찾기 안내입니다.
 - [references/android-route-identity.ko.md](references/android-route-identity.ko.md): Android에서 같은 소요 시간의 운전 대안, 혼합 모드 라벨, 반환 경로를 구분하고 확인합니다.
 - [references/android-transit-timing-and-options.ko.md](references/android-transit-timing-and-options.ko.md): Android에서 대중교통 경로 선호, 선호 모드, 출발·도착·마지막 운행 시간을 선택기 제어와 다시 읽기 확인과 함께 변경합니다.
 

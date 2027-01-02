@@ -1,6 +1,24 @@
 {
   "runs": [
     {
+      "date": "2027-01-02",
+      "result": "pass",
+      "task": "Verify Android 16 Google Maps real-phone place and directions flows (restored directions preview on launch, Close with index 0 return to Explore, Search here with submit direct place card, single-scroll place sheet without Overview/Reviews/Photos tabs, occluded background nodes and duplicate Save/Share labels, and ambiguous Directions to <place> disambiguated with index 0) without starting navigation or saving.",
+      "platform": "android",
+      "device": "Infinix X6870 (NOTE 50S 5G)",
+      "os_version": "Android 16",
+      "app_version": "26.50.01.1037654286"
+    },
+    {
+      "date": "2027-01-02",
+      "result": "pass",
+      "task": "Open Times Square to Central Park driving directions in Google Maps on Android signed out, open Route preview, confirm Show next and Show previous are exposed only via desc (no text), tap { desc: \"Show next\" } to advance from step 1 of 5 (Head toward W 47th St) to step 2 of 5 (Turn right onto W 47th St) without starting navigation.",
+      "platform": "android",
+      "device": "Samsung SM-S9310",
+      "os_version": "Android 15",
+      "app_version": "26.49.00.1032234246"
+    },
+    {
       "date": "2027-01-01",
       "result": "pass",
       "task": "Open Times Square to Central Park driving directions (4 min, 0.8 mi) in Google Maps on Android signed out, tap Add stops -> Coffee shops, verify holiday hours notice and organic stop cards omitting names/ratings/hours with bare Add stop buttons, add Caffeine Corner (5 min, 0.8 mi), open Overflow menu -> Edit stops, swipe Drag stop Central Park a third of a row past Drag stop Caffeine Corner to reorder stops on the first try (Total trip 10 min, 1.8 mi), and tap Remove waypoint Caffeine Corner cleanly without starting navigation.",
