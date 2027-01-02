@@ -11,6 +11,18 @@ author: kapunakap
 
 Use Browse > On My iPhone. Follow the requested path one folder at a time. In List view the arrow expands a folder. Tap the row to enter it. Stop at pickers, shared or cloud locations and permission prompts. Never move, replace, delete or share files to resolve a conflict.
 
+## Getting in, and which view you are in
+
+Checked on an iPhone 17 Pro Simulator running iOS 26.5, English UK, signed out of iCloud.
+
+Signed out there is no location list to choose from: `Browse` opens straight into `On My iPhone`, and the back button on that screen is named `Browse`. On a stock Simulator the only thing in it is an empty `Downloads` folder, so the flows below need files put there first.
+
+Read the view before matching any name. It is a view named `File View` whose value is `Icon Mode` or `List Mode`, and the `More` menu switches it with `Icons` and `List`, each carrying `selected`. Sort order is in the same menu the same way, as `Name, Ascending` and `Kind`.
+
+This matters because a row is named differently in each view. The same empty folder is `Downloads, 0 items` in Icon mode and `Downloads, 11:05 AM - 0 items` in List mode, with the time it was modified in the middle. A selector written against one view is not found in the other, so check `File View` first or take the ref from a fresh snapshot.
+
+In List mode a folder row also carries its own `Collapsed` or `Expanded` value, and the arrow beside it is a `button` named `Forward`. Tapping that arrow flips the value and expands the folder in place without entering it, which is the difference from tapping the row.
+
 ## Identify the ZIP
 
 - Wait for one settled File View. Check the back button for the parent and the Actions Menu for the current folder. A transition can expose cells from both folders.
