@@ -40,6 +40,25 @@ pub struct Point {
     pub y: i32,
 }
 
+/// Which iOS container a compressed-tree element sits inside, recovered from the full
+/// accessibility tree when the driver supplies one.
+///
+/// WDA's compressed tree drops unlabeled `NavigationBar`, `TabBar`, `Toolbar` and scroll
+/// container wrappers, so paint order alone cannot tell bar chrome from the content that
+/// scrolls underneath it. The full tree still carries them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub enum IosLayer {
+    /// No full tree was available, or the element sat outside every known container.
+    #[default]
+    Unknown,
+    /// Inside a `NavigationBar`, `TabBar` or `Toolbar`. Painted above scrolling content.
+    BarChrome,
+    /// Inside a `ScrollView`, `Table` or `CollectionView`.
+    ScrollContent,
+    /// Inside a `Sheet`, `Alert` or `Popover`. Painted above everything below it.
+    Modal,
+}
+
 /// One addressable UI element inside a [`SnapshotScreen`].
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct InteractElement {
@@ -90,6 +109,9 @@ pub struct InteractElement {
     /// Skipped during serialization so the public element JSON schema stays unchanged.
     #[serde(skip)]
     pub clickable: bool,
+    /// iOS container this element sits inside (internal; not part of the public snapshot).
+    #[serde(skip)]
+    pub ios_layer: IosLayer,
 }
 
 impl InteractElement {
@@ -115,6 +137,7 @@ impl InteractElement {
             scrollable: node.flags.scrollable.then_some(true),
             hint: node.hint.clone(),
             clickable: node.flags.clickable,
+            ios_layer: IosLayer::default(),
         }
     }
 
@@ -568,6 +591,17 @@ fn is_ios_list_cell_class(class: &str) -> bool {
         || short.eq_ignore_ascii_case("UICollectionViewCell")
 }
 
+/// Returns `true` when bar chrome must not be occluded by scrolling content.
+///
+/// This is the structural form of the rule [`ios_cell_cannot_occlude`] approximates by class:
+/// when the driver supplies a full tree, an element's container is known outright, so a
+/// control inside a navigation, tab or tool bar is shielded from anything inside a scroll
+/// container regardless of its class. Falls through to the class rule when either layer is
+/// unknown, which is what an older runner or the compressed tree alone gives.
+fn ios_bar_chrome_shielded(candidate: IosLayer, later: IosLayer) -> bool {
+    candidate == IosLayer::BarChrome && later == IosLayer::ScrollContent
+}
+
 /// Returns `true` when an iOS list row must not occlude an earlier non-row control.
 ///
 /// Rows scroll underneath navigation bars, tab bars and toolbars rather than painting above
@@ -769,7 +803,9 @@ pub fn occluded_by_later_element(
         if !later_meta.can_occlude || !later_meta.rect.contains_point(cx, cy) {
             continue;
         }
-        if ios_cell_cannot_occlude(platform, &el.class, &later.class) {
+        if ios_bar_chrome_shielded(el.ios_layer, later.ios_layer)
+            || ios_cell_cannot_occlude(platform, &el.class, &later.class)
+        {
             continue;
         }
         if later_meta
@@ -820,7 +856,9 @@ pub fn compute_occluders(
                 continue;
             }
             let j = idx + 1 + offset;
-            if ios_cell_cannot_occlude(platform, &elements[idx].class, &elements[j].class) {
+            if ios_bar_chrome_shielded(elements[idx].ios_layer, elements[j].ios_layer)
+                || ios_cell_cannot_occlude(platform, &elements[idx].class, &elements[j].class)
+            {
                 continue;
             }
             if later
@@ -3945,6 +3983,7 @@ mod tests {
             scrollable: None,
             hint: None,
             clickable: false,
+            ios_layer: IosLayer::default(),
         }
     }
 
@@ -6560,6 +6599,7 @@ mod tests {
                     scrollable: None,
                     hint: None,
                     clickable: true,
+                    ios_layer: IosLayer::default(),
                 }],
                 formatted: None,
             },
@@ -7473,6 +7513,31 @@ mod tests {
         for (idx, exp) in expected.iter().enumerate() {
             assert_eq!(occluded_by_later_element(&elements, screen, idx), *exp);
         }
+    }
+
+    #[test]
+    fn known_layers_shield_bar_chrome_from_any_scrolling_class() {
+        // The class rule in Part A only exempts list rows. With a full tree the container is
+        // known, so a scrolling occluder of any class is handled, which is the case a
+        // TextView-shaped occluder hits.
+        let screen = Some((402.0, 874.0));
+        let mut back = sample_el("Settings", None, None, "Button", [16, 62, 44, 44]);
+        back.ios_layer = IosLayer::BarChrome;
+        let mut note = sample_el("", None, None, "TextView", [0, 50, 330, 153]);
+        note.ios_layer = IosLayer::ScrollContent;
+
+        let shielded = vec![back.clone(), note.clone()];
+        assert_eq!(compute_occluders(&shielded, screen), vec![None, None]);
+        assert_eq!(occluded_by_later_element(&shielded, screen, 0), None);
+
+        // Without the layers the same pair is still reported, since TextView is not a row.
+        let mut bare_back = back;
+        bare_back.ios_layer = IosLayer::Unknown;
+        let mut bare_note = note;
+        bare_note.ios_layer = IosLayer::Unknown;
+        let bare = vec![bare_back, bare_note];
+        assert_eq!(compute_occluders(&bare, screen), vec![Some(1), None]);
+        assert_eq!(occluded_by_later_element(&bare, screen, 0), Some(1));
     }
 
     #[test]

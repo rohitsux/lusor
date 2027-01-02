@@ -17,7 +17,7 @@ use lusor_drivers::interact::{
     InteractError, Point, RawScreen, Selector, SnapshotScreen, Target,
 };
 use lusor_drivers::wda::{
-    format_rect, normalize_wda_key, normalize_wda_url, parse_wda_a11y_tree, WdaClient,
+    format_rect, normalize_wda_key, normalize_wda_url, parse_wda_a11y_tree_with_full, WdaClient,
 };
 use lusor_format::{trim_js_whitespace, Platform, PressKey, APP_ID_MAX_LEN};
 use serde::{Deserialize, Serialize};
@@ -1227,7 +1227,8 @@ impl InteractBackend for WdaBackend {
     fn read_screen(&mut self) -> Result<RawScreen, String> {
         // INVARIANT: preserve /state errors directly rather than falling back to /source (403).
         let state = self.client.state().map_err(|e| e.to_string())?;
-        let elements = parse_wda_a11y_tree(&state.a11y_tree);
+        let elements =
+            parse_wda_a11y_tree_with_full(&state.a11y_tree, state.a11y_tree_full.as_deref());
         Ok(RawScreen {
             size: state.screen_bounds,
             app: state.app,
@@ -2139,6 +2140,7 @@ mod tests {
                         scrollable: None,
                         hint: None,
                         clickable: false,
+                        ios_layer: lusor_drivers::interact::IosLayer::default(),
                     },
                     InteractElement {
                         r#ref: None,
@@ -2157,6 +2159,7 @@ mod tests {
                         scrollable: None,
                         hint: None,
                         clickable: false,
+                        ios_layer: lusor_drivers::interact::IosLayer::default(),
                     },
                 ],
                 formatted: None,

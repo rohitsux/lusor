@@ -13,7 +13,7 @@ use serde_json::{json, Value};
 use thiserror::Error;
 use url::Url;
 
-use crate::interact::{Frame, InteractElement};
+use crate::interact::{Frame, InteractElement, IosLayer};
 use crate::uiautomator::ScreenSize;
 
 const DEFAULT_TIMEOUT_MS: u64 = 20_000;
@@ -75,6 +75,10 @@ pub struct WdaStatus {
 pub struct WdaStateResponse {
     /// Accessibility tree text returned by `/state`.
     pub a11y_tree: String,
+    /// Full accessibility tree, when the runner supports `both`. Carries the bar and scroll
+    /// containers that the compressed tree drops. `None` on a runner that omits it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub a11y_tree_full: Option<String>,
     /// Screen bounds in points if reported in `device_context.screen_bounds`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub screen_bounds: Option<ScreenSize>,
@@ -271,12 +275,15 @@ impl WdaClient {
 
     /// Queries the Lusor WDA runner `POST /state` endpoint.
     ///
+    /// Requests `both`, so a runner that supports it also returns the full tree. A runner
+    /// that does not simply omits `a11y_tree_full`, which leaves every layer unknown.
+    ///
     /// # Errors
     ///
     /// Returns [`WdaError`] if the request fails or omits `a11y_tree`.
     pub fn state(&self) -> Result<WdaStateResponse, WdaError> {
         let resp = self
-            .post_json("/state", &json!({}))
+            .post_json("/state", &json!({ "both": true }))
             .map_err(|err| match err {
                 WdaError::HttpStatus {
                     status: 404,
@@ -294,6 +301,11 @@ impl WdaClient {
                 WdaError::InvalidResponse("POST /state response missing a11y_tree".to_string())
             })?
             .to_string();
+        let a11y_tree_full = resp
+            .get("a11y_tree_full")
+            .and_then(Value::as_str)
+            .filter(|s| !s.trim().is_empty())
+            .map(ToString::to_string);
         let screen_bounds = resp
             .get("device_context")
             .and_then(|c| c.get("screen_bounds"))
@@ -306,6 +318,7 @@ impl WdaClient {
             .map(ToString::to_string);
         Ok(WdaStateResponse {
             a11y_tree,
+            a11y_tree_full,
             screen_bounds,
             app,
         })
@@ -654,6 +667,95 @@ fn parse_screen_bounds_json(value: &Value) -> Option<ScreenSize> {
     Some(ScreenSize::new(w.round() as u32, h.round() as u32))
 }
 
+/// Classifies an iOS container class into the layer its descendants belong to.
+fn ios_layer_for_container(class: &str) -> Option<IosLayer> {
+    let short = class
+        .trim()
+        .strip_prefix("XCUIElementType")
+        .unwrap_or_else(|| class.trim());
+    match short {
+        "NavigationBar" | "TabBar" | "Toolbar" => Some(IosLayer::BarChrome),
+        "ScrollView" | "Table" | "CollectionView" => Some(IosLayer::ScrollContent),
+        "Sheet" | "Alert" | "Popover" => Some(IosLayer::Modal),
+        _ => None,
+    }
+}
+
+/// Returns the layer of each line of a full `a11y_tree_full` dump, by indentation depth.
+///
+/// A node inherits its nearest enclosing container's layer, so a row inside a `Table` inside a
+/// `ScrollView` is [`IosLayer::ScrollContent`] and a button inside a `NavigationBar` is
+/// [`IosLayer::BarChrome`]. A container nested inside another takes its own layer, which is why
+/// a `Table` inside a bar would still read as scroll content.
+fn full_tree_layers(full: &str) -> Vec<(String, IosLayer)> {
+    let mut out = Vec::new();
+    // (indent, layer) for each open ancestor container
+    let mut stack: Vec<(usize, IosLayer)> = Vec::new();
+    for line in full.lines() {
+        let trimmed = line.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        let indent = line.len() - line.trim_start().len();
+        while stack.last().is_some_and(|&(i, _)| i >= indent) {
+            stack.pop();
+        }
+        let layer = stack.last().map_or(IosLayer::Unknown, |&(_, l)| l);
+        out.push((trimmed.to_string(), layer));
+        let cls = strip_leading_index(trimmed)
+            .split(',')
+            .next()
+            .unwrap_or("")
+            .trim();
+        if let Some(own) = ios_layer_for_container(cls) {
+            stack.push((indent, own));
+        }
+    }
+    out
+}
+
+/// Parses the compressed tree and tags each element with the iOS container it sits inside,
+/// read from the matching full tree.
+///
+/// The compressed tree is an ordered subsequence of the full tree and the two emit identical
+/// text for the same node, so a single forward walk pairs them without guessing. Any element
+/// the walk cannot pair keeps [`IosLayer::Unknown`], which is also what every element gets when
+/// an older runner returns no full tree at all.
+#[must_use]
+pub fn parse_wda_a11y_tree_with_full(tree: &str, full: Option<&str>) -> Vec<InteractElement> {
+    let mut els = parse_wda_a11y_tree(tree);
+    let Some(full) = full else {
+        return els;
+    };
+    let layers = full_tree_layers(full);
+    // Walk the compressed lines that produced an element, in step with the full tree.
+    let mut cursor = 0usize;
+    let mut el_idx = 0usize;
+    for line in tree.lines() {
+        let trimmed = line.trim();
+        let Some((head, frame, _)) = split_wda_tree_frame(trimmed) else {
+            continue;
+        };
+        let cls = strip_leading_index(head)
+            .split(',')
+            .next()
+            .unwrap_or("")
+            .trim();
+        if cls.is_empty() || frame[2] <= 0 || frame[3] <= 0 {
+            continue;
+        }
+        let Some(el) = els.get_mut(el_idx) else {
+            break;
+        };
+        el_idx += 1;
+        if let Some(found) = layers[cursor..].iter().position(|(t, _)| t == trimmed) {
+            el.ios_layer = layers[cursor + found].1;
+            cursor += found + 1;
+        }
+    }
+    els
+}
+
 /// Parses Lusor WDA runner compressed `a11y_tree` text lines into [`InteractElement`] entries.
 ///
 /// Follows the exact ordered field grammar emitted by `LusorCompressedTree.m`:
@@ -696,6 +798,7 @@ pub fn parse_wda_a11y_tree(tree: &str) -> Vec<InteractElement> {
             scrollable: None,
             hint: None,
             clickable: false,
+            ios_layer: IosLayer::default(),
         });
     }
     out
@@ -1210,6 +1313,85 @@ mod tests {
         assert_eq!(recorded[0].path, "/state");
         assert_eq!(recorded[1].path, "/state");
         assert_eq!(recorded[2].path, "/inputs/launch");
+    }
+
+    /// Trimmed from a real `POST /state {"both": true}` on Settings > Accessibility,
+    /// iPhone 17 Pro Simulator, iOS 26.5, scrolled down so a row sits under the bar.
+    const SETTINGS_FULL: &str = concat!(
+        "Application, label: 'Settings'\n",
+        "  Window, {{0.0, 0.0}, {402.0, 874.0}}\n",
+        "                    NavigationBar, {{0.0, 62.0}, {402.0, 54.0}}, identifier: 'Accessibility'\n",
+        "                      Button, {{16.0, 62.0}, {44.0, 44.0}}, identifier: 'BackButton', label: 'Settings'\n",
+        "                      StaticText, {{150.7, 71.7}, {100.3, 24.7}}, label: 'Accessibility'\n",
+        "                            Other, {{0.0, 116.0}, {402.0, 724.0}}, identifier: 'AccessibilitySettingsControllerView'\n",
+        "                              Table, {{0.0, 0.0}, {402.0, 874.0}}\n",
+        "                                Other, {{0.0, 116.0}, {402.0, 38.0}}, identifier: 'Vision'\n",
+        "                                  Other, {{20.0, -25.0}, {362.0, 38.0}}, label: 'Vision'\n",
+        "                                Cell, {{20.0, 13.0}, {362.0, 57.0}}, identifier: 'HOVERTEXT_TITLE', label: 'Hover Text, Off'\n",
+        "                                      Button, {{34.0, 27.7}, {309.7, 28.0}}, identifier: 'HOVERTEXT_TITLE', label: 'Hover Text, Off'\n",
+    );
+
+    const SETTINGS_COMPRESSED: &str = concat!(
+        "Application, label: 'Settings'\n",
+        "  Button, {{16.0, 62.0}, {44.0, 44.0}}, identifier: 'BackButton', label: 'Settings'\n",
+        "  StaticText, {{150.7, 71.7}, {100.3, 24.7}}, label: 'Accessibility'\n",
+        "  Other, {{20.0, -25.0}, {362.0, 38.0}}, label: 'Vision'\n",
+        "  Cell, {{20.0, 13.0}, {362.0, 57.0}}, identifier: 'HOVERTEXT_TITLE', label: 'Hover Text, Off'\n",
+        "    Button, {{34.0, 27.7}, {309.7, 28.0}}, identifier: 'HOVERTEXT_TITLE', label: 'Hover Text, Off'\n",
+    );
+
+    #[test]
+    fn full_tree_tags_bar_chrome_and_scroll_content_from_a_real_settings_dump() {
+        let els = parse_wda_a11y_tree_with_full(SETTINGS_COMPRESSED, Some(SETTINGS_FULL));
+        let got: Vec<(&str, IosLayer)> = els
+            .iter()
+            .map(|e| (e.class.as_str(), e.ios_layer))
+            .collect();
+        assert_eq!(
+            got,
+            vec![
+                ("Button", IosLayer::BarChrome),
+                ("StaticText", IosLayer::BarChrome),
+                ("Other", IosLayer::ScrollContent),
+                ("Cell", IosLayer::ScrollContent),
+                ("Button", IosLayer::ScrollContent),
+            ]
+        );
+        // The back button and the row that appeared to cover it end up on different layers,
+        // which is the whole point: the row scrolls under the bar rather than over it.
+        assert_eq!(els[0].id.as_deref(), Some("BackButton"));
+        assert_eq!(els[3].id.as_deref(), Some("HOVERTEXT_TITLE"));
+    }
+
+    #[test]
+    fn full_tree_absent_leaves_every_layer_unknown() {
+        let els = parse_wda_a11y_tree_with_full(SETTINGS_COMPRESSED, None);
+        assert_eq!(els.len(), 5);
+        assert!(els.iter().all(|e| e.ios_layer == IosLayer::Unknown));
+        // Identical to the plain parser, so an older runner is unaffected.
+        assert_eq!(els, parse_wda_a11y_tree(SETTINGS_COMPRESSED));
+    }
+
+    #[test]
+    fn full_tree_walk_is_ordered_so_repeated_lines_take_their_own_layer() {
+        // The same line can appear twice in one tree, once inside a bar and once inside a
+        // scroll view. A set lookup would give both the same layer; the forward walk does not.
+        let full = concat!(
+            "Application, label: 'App'\n",
+            "  NavigationBar, {{0.0, 0.0}, {400.0, 60.0}}\n",
+            "    Button, {{10.0, 10.0}, {40.0, 40.0}}, label: 'Dictate'\n",
+            "  ScrollView, {{0.0, 60.0}, {400.0, 700.0}}\n",
+            "    Button, {{10.0, 10.0}, {40.0, 40.0}}, label: 'Dictate'\n",
+        );
+        let compressed = concat!(
+            "  Button, {{10.0, 10.0}, {40.0, 40.0}}, label: 'Dictate'\n",
+            "  Button, {{10.0, 10.0}, {40.0, 40.0}}, label: 'Dictate'\n",
+        );
+        let els = parse_wda_a11y_tree_with_full(compressed, Some(full));
+        assert_eq!(
+            els.iter().map(|e| e.ios_layer).collect::<Vec<_>>(),
+            vec![IosLayer::BarChrome, IosLayer::ScrollContent]
+        );
     }
 
     #[test]
