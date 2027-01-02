@@ -15,7 +15,7 @@ bundle_id: com.google.ios.youtube
 - Search is the magnifying glass at the top right. Type the query and press Enter.
 - On Android, read [references/android-search-and-filters.md](references/android-search-and-filters.md) for the tablet Filter button and read-only playlist menu checks, and before applying Search filters, skipping Sponsored results, sorting a channel's Videos tab or checking the contents of a creator playlist.
 - On iPhone, read [references/ios-search-and-filters.md](references/ios-search-and-filters.md) for the four-tab pivot bar, full-screen Search filters (no Apply button), space-drop verification after typing, and transient accessibility label degradation.
-- You holds the history, playlists, Watch later and the account switcher.
+- You holds the channel header, the History list, the Library shelf below it (Courses, Music, Playlists, Downloaded, Recent), Settings and the account switcher. On a wide landscape screen the tab opens on History and the Library shelf sits below the fold, with chips that are description-only view nodes. Read [references/android-library-settings-and-share.md](references/android-library-settings-and-share.md) before tapping a library chip, opening a playlist from You, toggling a Settings switch, reading notifications or using Share from the video page.
 
 ## Watching a video
 - Tap a result's thumbnail or title to open the player. On Android 21.51.x, the title sits above a compact line with the @handle, abbreviated views, likes, upload age and "more", followed by the channel row with Subscribe, thumbs up, Dislike, Share, Ask Gemini (labeled "Ask" on some locales such as en-IN) and overflow "More actions" (Save sits behind "More actions").
@@ -27,6 +27,7 @@ bundle_id: com.google.ios.youtube
 - On Android, use [references/android-cli-reliability.md](references/android-cli-reliability.md) for cold CLI recovery, verified media-key playback, chapter selection with missing labels, scrim occlusion, channel tabs and transcript discovery when accessibility output disagrees with the screen.
 - On Android, read [references/android-comments.md](references/android-comments.md) before sorting comments or expanding reply threads.
 - On Android 16 or en-IN/en-GB locales, read [references/android-16-stress-and-nested-sheets.md](references/android-16-stress-and-nested-sheets.md) before handling unlabeled 2-column Shorts search grids, nested Quality or Playback speed sheets, horizontal channel tab overflow or localized button labels.
+- On a real Android 16 phone, read [references/android-16-real-phone-stress-flows.md](references/android-16-real-phone-stress-flows.md) when Search disappears after scrolling Home, feed cards have no labels, a player ref goes stale during playback, Pause video hides before the next call, the description more label is missing, or a channel's Videos list does not move after a scroll.
 - On iPhone, read [references/ios-player-comments-and-shorts.md](references/ios-player-comments-and-shorts.md) for the unnamed Subscribe button trap, warm-daemon overlay capture, sticky footer occlusion, single-tap Close on Transcript, Comments sorting, mini player, and Shorts controls.
 
 ## Ads
@@ -56,6 +57,8 @@ bundle_id: com.google.ios.youtube
 - [references/android-comments.md](references/android-comments.md): collapsed comment count, Top and Newest sorting, unnamed reply toggles and read-only sheet dismissal on Android.
 - [references/android-shorts.md](references/android-shorts.md): starting a Short from Search or in Incognito, reading unnamed counts, the covered Next Video control, comments and exact stats on Android.
 - [references/android-16-stress-and-nested-sheets.md](references/android-16-stress-and-nested-sheets.md): Android 16 real-phone findings for unlabeled 2-column Shorts search grids, filter reset after Clear, nested Quality and Playback speed sheets, en-IN/en-GB label drift, channel tab overflow and SystemUI focus recovery.
+- [references/android-16-real-phone-stress-flows.md](references/android-16-real-phone-stress-flows.md): real Android 16 phone findings for the collapsed Home Search button, unlabeled feed cards, stale player refs, media key pause, the unlabeled description title block and a channel Videos scroll recheck.
+- [references/android-library-settings-and-share.md](references/android-library-settings-and-share.md): You tab library chips and playlist cards, the Settings two-pane screen and unlabeled switches, Notifications groups, and the landscape watch page Share sheet on Android.
 - [references/ios-search-and-filters.md](references/ios-search-and-filters.md): four-tab pivot bar, full-screen Search filters with no Apply button, multi-word typing verification, and transient accessibility degradation on iPhone.
 - [references/ios-player-comments-and-shorts.md](references/ios-player-comments-and-shorts.md): unnamed Subscribe safety trap, warm-daemon overlay capture, pre-roll ad panels, sticky footer occlusion, Transcript single-tap Close, Comments sort state, mini player, and Shorts on iPhone.
 

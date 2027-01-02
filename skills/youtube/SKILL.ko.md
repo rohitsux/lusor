@@ -15,7 +15,7 @@ bundle_id: com.google.ios.youtube
 - 검색은 오른쪽 상단의 돋보기 아이콘입니다. 검색어를 입력하고 Enter를 누릅니다.
 - Android에서는 태블릿의 Filter 버튼과 읽기 전용 재생목록 메뉴 확인 방법을 위해, 그리고 검색 필터를 적용하거나, Sponsored 결과를 건너뛰거나, 채널의 Videos 탭을 정렬하거나, 제작자 재생목록의 내용을 확인하기 전에 [references/android-search-and-filters.ko.md](references/android-search-and-filters.ko.md)를 읽습니다.
 - iPhone에서 4개 탭 피벗 바, Apply 버튼이 없는 전체 화면 Search filters, 입력 후 공백 누락 검증, 일시적인 접근성 라벨 저하를 확인하기 전에 [references/ios-search-and-filters.ko.md](references/ios-search-and-filters.ko.md)를 읽습니다.
-- You 탭에는 시청 기록, 재생목록, Watch later, 계정 전환기가 있습니다.
+- You 탭에는 채널 헤더, History 목록, 그 아래의 Library 선반(Courses, Music, Playlists, Downloaded, Recent), Settings, 계정 전환기가 있습니다. 넓은 가로 화면에서는 탭이 History로 열리고 Library 선반은 접힌 아래쪽에 있으며, 칩은 설명만 있는 view 노드입니다. 라이브러리 칩을 탭하거나, You에서 재생목록을 열거나, Settings 스위치를 전환하거나, 알림을 읽거나, 동영상 페이지에서 Share를 사용하기 전에 [references/android-library-settings-and-share.ko.md](references/android-library-settings-and-share.ko.md)를 읽습니다.
 
 ## 동영상 시청
 - 결과의 썸네일이나 제목을 탭해 플레이어를 엽니다. Android 21.51.x에서는 제목 아래에 @handle, 축약 조회수, 좋아요, 업로드 경과 시간, "more"가 한 줄로 배치되고, 그 아래 채널 행에 Subscribe, 엄지 위, Dislike, Share, Ask Gemini(en-IN 등 일부 로케일에서는 "Ask"로 표시), 더보기 메뉴 "More actions"(Save는 "More actions" 안에 있음)가 이어집니다.
@@ -27,6 +27,7 @@ bundle_id: com.google.ios.youtube
 - Android에서 접근성 출력이 화면과 다를 때 콜드 CLI 복구, 검증된 미디어 키 재생, 라벨이 없는 챕터 선택, 스크림 가림, 채널 탭 및 스크립트 탐색에 [references/android-cli-reliability.ko.md](references/android-cli-reliability.ko.md)를 사용합니다.
 - Android에서 댓글을 정렬하거나 답글 스레드를 펼치기 전에 [references/android-comments.ko.md](references/android-comments.ko.md)를 읽습니다.
 - Android 16 또는 en-IN/en-GB 로케일에서는 라벨이 없는 2열 Shorts 검색 그리드, 중첩된 Quality·Playback speed 시트, 가로로 넘치는 채널 탭, 현지화된 버튼 라벨을 처리하기 전에 [references/android-16-stress-and-nested-sheets.ko.md](references/android-16-stress-and-nested-sheets.ko.md)를 읽습니다.
+- 실제 Android 16 기기에서는 Home을 스크롤한 뒤 Search가 사라지거나, 피드 카드에 라벨이 없거나, 재생 중 플레이어 참조(ref)가 stale 상태가 되거나, 다음 호출 전에 Pause video가 숨겨지거나, 설명 more 라벨이 없거나, 스크롤 후 채널의 Videos 목록이 움직이지 않을 때 [references/android-16-real-phone-stress-flows.ko.md](references/android-16-real-phone-stress-flows.ko.md)를 읽습니다.
 - iPhone에서 이름 없는 Subscribe 버튼 함정, 웜 데몬 오버레이 캡처, 고정 푸터 가림, Transcript 한 번 탭 Close, Comments 정렬, 미니 플레이어, Shorts 컨트롤을 확인하기 전에 [references/ios-player-comments-and-shorts.ko.md](references/ios-player-comments-and-shorts.ko.md)를 읽습니다.
 
 ## 광고
@@ -56,6 +57,8 @@ bundle_id: com.google.ios.youtube
 - [references/android-comments.ko.md](references/android-comments.ko.md): Android의 접힌 댓글 수 확인, Top 및 Newest 정렬, 이름 없는 답글 토글, 읽기 전용 시트 닫기 안내입니다.
 - [references/android-shorts.ko.md](references/android-shorts.ko.md): Android에서 Search 또는 Incognito로 Short 시작하기, 이름 없는 수치 읽기, 가려진 Next Video 컨트롤, 댓글 및 정확한 통계 안내입니다.
 - [references/android-16-stress-and-nested-sheets.ko.md](references/android-16-stress-and-nested-sheets.ko.md): 라벨이 없는 2열 Shorts 검색 그리드, Clear 후 필터 초기화, 중첩된 Quality·Playback speed 시트, en-IN/en-GB 라벨 차이, 채널 탭 넘침, SystemUI 포커스 복구에 관한 Android 16 실제 기기 결과입니다.
+- [references/android-16-real-phone-stress-flows.ko.md](references/android-16-real-phone-stress-flows.ko.md): 접힌 Home Search 버튼, 라벨 없는 피드 카드, stale 플레이어 참조, 미디어 키 일시정지, 라벨 없는 설명 제목 블록, 채널 Videos 스크롤 재확인에 관한 실제 Android 16 기기 결과입니다.
+- [references/android-library-settings-and-share.ko.md](references/android-library-settings-and-share.ko.md): Android의 You 탭 라이브러리 칩과 재생목록 카드, Settings 2단 화면과 라벨 없는 스위치, Notifications 그룹, 가로 시청 페이지의 Share 시트 안내입니다.
 - [references/ios-search-and-filters.ko.md](references/ios-search-and-filters.ko.md): iPhone의 4개 탭 피벗 바, Apply 버튼이 없는 전체 화면 Search filters, 여러 단어 입력 검증, 일시적인 접근성 저하 안내입니다.
 - [references/ios-player-comments-and-shorts.ko.md](references/ios-player-comments-and-shorts.ko.md): iPhone의 이름 없는 Subscribe 안전 함정, 웜 데몬 오버레이 캡처, 프리롤 광고 패널, 고정 푸터 가림, Transcript 한 번 탭 Close, Comments 정렬 상태, 미니 플레이어, Shorts 안내입니다.
 

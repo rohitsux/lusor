@@ -1,6 +1,24 @@
 {
   "runs": [
     {
+      "date": "2027-01-02",
+      "result": "pass",
+      "task": "Verify YouTube Android You tab toolbar (Accounts, Notifications, Search, Settings desc-only controls), portrait Settings list and Settings > General unlabeled android:id/switch_widget switch rows (Rotate Shorts, Restricted Mode, Enable stats for nerds) without toggling, Notifications screen return, and docked Minimized player / Close minimized player read-only signed out.",
+      "platform": "android",
+      "device": "Samsung SM-S9310",
+      "os_version": "Android 15",
+      "app_version": "21.51.370"
+    },
+    {
+      "date": "2027-01-02",
+      "result": "pass",
+      "task": "Verify Android 16 YouTube real-phone stress flows (collapsed Home Search toolbar scroll recovery, unlabeled Home/Music/Live feed cards, Search filters spinner_2 upload date, stale player refs during playback, media_pause pause verification, unlabeled watch-page title block description sheet, and channel Videos tab 3/3 scroll recheck) without subscribing, liking, commenting, or changing settings.",
+      "platform": "android",
+      "device": "Infinix X6870 (NOTE 50S 5G)",
+      "os_version": "Android 16",
+      "app_version": "21.51.370"
+    },
+    {
       "date": "2026-12-31",
       "result": "pass",
       "task": "Open YouTube Shorts on Android, verify Shorts player slider and right-rail controls, open More actions -> Description sheet, and verify exact likes, views, and date labels against abbreviated text",
