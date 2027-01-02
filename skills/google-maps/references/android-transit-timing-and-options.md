@@ -64,14 +64,13 @@ moved. Two ref taps on the same chip can fail in a row.
 
 ## Change the route preference
 
-The route preference chip starts as "Best route". After a choice is applied,
-that chip is replaced by the active option such as "Wheelchair accessible
-[checked]" or "Less walking [checked]".
+The route preference chip starts as "Best route" on older builds, or "Filter by" on newer builds such as Google Maps 26.49. After a choice is applied, that chip is replaced by the active option such as "Wheelchair accessible [checked]" or "Less walking [checked]".
 
-1. Tap the route preference chip by its visible label with the text selector.
+1. Tap the route preference chip by its visible label ("Best route" or "Filter by") with the text selector.
    The "Route options" sheet opens.
 2. The sheet lists radio rows such as Best route, Fewer transfers, Less
-   walking, Wheelchair accessible and Lowest cost. In the tree each radio
+   walking, Wheelchair accessible and Lowest cost (newer builds also include
+   Earliest arrival). In the tree each radio
    carries a resource id starting with
    `com.google.android.apps.maps:id/transit_route_option_` and the row label
    sits on the next line. Tap the row label by text, or the radio ref while
@@ -89,16 +88,16 @@ chip before reporting a route the task did not ask to change.
 
 ## Change preferred modes
 
-The modes chip reads "All modes" when every box is checked. After changes it
-reads the number of checked options, such as "4 modes [checked]".
+The modes chip reads "All modes" when every box is checked on older builds; newer builds such as Google Maps 26.49 can use a shorter label such as "Modes" or "Preferred modes". After changes it reads the number of checked options, such as "4 modes [checked]".
 
-1. Tap the modes chip by label with the text selector, for example
-   "All modes" or "4 modes". The "Preferred modes" sheet opens.
-2. The sheet has checkboxes for Bus, Train, Subway, Drive and Ride service,
-   plus a "Connections to transit" label with no checkbox node.
+1. Tap the modes chip by its visible label with the text selector, for example
+   "All modes", "Modes" or "4 modes". The "Preferred modes" sheet opens.
+2. On older builds, the sheet has checkboxes for Bus, Train, Subway, Drive and
+   Ride service, plus a "Connections to transit" label with no checkbox node.
+   Newer builds such as Google Maps 26.49 list Subway, Bus, Train and Ferry.
 3. The checkbox nodes have no label or description, and each one sits on the
    line before its text row in `phone read`. Tap the row label itself by text
-   ("Bus", "Train", "Subway", "Drive" or "Ride service"). That toggles the
+   ("Bus", "Train", "Subway", "Drive", "Ride service" or "Ferry"). That toggles the
    checkbox beside it.
 4. Read the sheet back and match each label with the checkbox on the line
    above it. For example, an unchecked box above "Bus" means buses are off
@@ -113,7 +112,8 @@ when finished.
 ## Set depart, arrive or last available time
 
 The time chip sits beside the modes chip and has no stable resource id. Its
-label is dynamic: "Depart at 9:21 AM" on a fresh route, then
+label is dynamic: "Depart at 9:21 AM" (or "Leave" on newer builds such as
+Google Maps 26.49) on a fresh route, then
 "Arrive by Sat, Jan 2, 6:45 PM [checked]" or "Last available time [checked]"
 after applying a choice. Read the route once, take the chip's current label,
 and tap it with the text selector. Read again if the minute rolls over before
@@ -161,6 +161,15 @@ show the chosen local time.
 3. Tap "Set" and wait about 8 seconds. The chip reads "Last available time
    [checked]" and the cards show the last trips, which can fall after
    midnight and carry the next day name such as (Saturday).
+
+## Android 15 (Google Maps 26.49) label variants
+
+Verified read-only on a real phone (Samsung SM-S9310, Android 15, Google Maps 26.49.00.1032234246, signed out; see `verification.json`).
+
+- On this build, the route preference chip reads `"Filter by"` (not `"Best route"`) and adds `"Earliest arrival"` alongside `"Best route"`, `"Fewer transfers"`, `"Less walking"`, `"Wheelchair accessible"`, and `"Lowest cost"`.
+- The time chip reads `"Leave"` (not `"Depart at <time>"`), while the picker tab resource ids (`departat_button`, `arriveby_button`, `lastavailable_button`) and `"Last available transit"` screen match the emulator layout.
+- The Preferred modes sheet lists `"Subway"`, `"Bus"`, `"Train"`, and `"Ferry"`. Read the screen and match the visible chip labels instead of assuming the older emulator labels (`"Best route"`, `"All modes"`, `"Depart at ..."`).
+- This real-phone check opened the chips, sheets, and picker tabs and exited with `"Cancel"` without applying and reading back a changed setting.
 
 ## Before reporting
 

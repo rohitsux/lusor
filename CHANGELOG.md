@@ -4,6 +4,31 @@ Full release notes are on [GitHub Releases](https://github.com/lusor-ai/lusor/re
 The SDK keeps its own changelog in [`packages/sdk/CHANGELOG.md`](packages/sdk/CHANGELOG.md),
 with the same versions as [`@lusor/sdk`](https://www.npmjs.com/package/@lusor/sdk) on npm.
 
+## 0.7.40 (2027-01-02)
+
+### Added
+
+- **Verified Instagram, Google Maps, and YouTube guides with Korean parity (`skills/`).**
+  - Added real-device verified Instagram Saved Posts and Reels steps with Korean parity (`skills/instagram`). [#405](https://github.com/lusor-ai/lusor/pull/405) by [@Hanan0014](https://github.com/Hanan0014).
+  - Added real-device verified Google Maps Android route steps preview guidance (`Show next` and `Show previous` content descriptions) with Korean parity (`skills/google-maps`). [#500](https://github.com/lusor-ai/lusor/pull/500) by [@Srushti6207](https://github.com/Srushti6207).
+  - Added real-device verified Google Maps Android 16 place and directions reference with Korean parity (`skills/google-maps`). [#511](https://github.com/lusor-ai/lusor/pull/511) by [@cipher-preet](https://github.com/cipher-preet).
+  - Added real-device verified YouTube Android 16 stress flows reference with Korean parity (`skills/youtube`). [#508](https://github.com/lusor-ai/lusor/pull/508) by [@cipher-preet](https://github.com/cipher-preet).
+- **Clickable inline text links in Android engine (`apps/android-engine`).** Extracted bounded `ClickableSpan` link targets inside Android `TextView` nodes as tappable nodes with per-text 1,000-character batching and a 32-read per-capture cap. [#450](https://github.com/lusor-ai/lusor/pull/450) by [@Leisiya](https://github.com/Leisiya).
+- **Opt-in tap focus reporting and typing verification (`apps/android-engine`, `crates/lusor-drivers`).** Added opt-in `await_focus` tap focus reporting in the Android engine daemon (keeping default taps non-blocking) and opt-in typing verification support in `lusor-drivers`. [#494](https://github.com/lusor-ai/lusor/pull/494) and [lusor-ai/phone-cli#189](https://github.com/lusor-ai/phone-cli/pull/189) by [@xieweizhi](https://github.com/xieweizhi).
+
+### Changed
+
+- **Lusor CLI `0.2.17` (`packages/cli`).** Bumped `lusor-ai` (npm) to `0.2.17`, shipping the bundled `CoordinatorLayout` app bar chrome fix, `goto` timeout abort fix, ambiguous load-more pagination stop, and Windows bundling path fix.
+- **Verified skill guide updates (`skills/`).** Updated English and Korean guidance across Etsy, Google Maps, Safari, and Settings.
+
+### Fixed
+
+- **App bar chrome inside root `CoordinatorLayout` `ScrollView`s (`packages/local`).** Exempted non-interactive header and bottom chrome bars nested only inside root-like scroll containers so `stableChromeFingerprint()` preserves app bar chrome while keeping scrollable body rows and inline cards masked. [#445](https://github.com/lusor-ai/lusor/pull/445) by [@omkarjainak](https://github.com/omkarjainak).
+- **Ambiguous load-more pagination stop (`packages/local`).** Stopped `crawl` pagination when multiple load-more rows match instead of tapping an ambiguous control. [#456](https://github.com/lusor-ai/lusor/pull/456) by [@omkarjainak](https://github.com/omkarjainak).
+- **Timed-out `goto` first-tap guard (`apps/agent-service`).** Checked the abort signal before dispatching the first `goto` tap so a step that has already timed out does not send a late tap. [#455](https://github.com/lusor-ai/lusor/pull/455) by [@omkarjainak](https://github.com/omkarjainak).
+- **Windows path matching during CLI bundling (`packages/cli`).** Matched `lusor-local.ts` with `basename(path)` instead of a forward-slash suffix in `packages/cli/scripts/build.ts` so Windows builds resolve the bundled local runner cleanly. [#516](https://github.com/lusor-ai/lusor/pull/516) by [@pratyush2514](https://github.com/pratyush2514).
+- **Windows support in SDK README check (`packages/sdk`).** Handled Windows executable resolution cleanly in `packages/sdk/scripts/check-readme.mjs`. [#497](https://github.com/lusor-ai/lusor/pull/497) by [@swaraj07ui](https://github.com/swaraj07ui).
+
 ## 0.7.39 (2027-01-02)
 
 ### Added

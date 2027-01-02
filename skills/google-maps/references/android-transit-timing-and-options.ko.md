@@ -28,10 +28,10 @@
 
 ## 경로 선호 변경
 
-경로 선호 칩은 "Best route"로 시작합니다. 선택을 적용하면 해당 칩이 "Wheelchair accessible [checked]" 또는 "Less walking [checked]"처럼 활성 옵션으로 바뀝니다.
+경로 선호 칩은 이전 빌드에서는 "Best route"로 시작하고, Google Maps 26.49 같은 최신 빌드에서는 "Filter by"로 시작합니다. 선택을 적용하면 해당 칩이 "Wheelchair accessible [checked]" 또는 "Less walking [checked]"처럼 활성 옵션으로 바뀝니다.
 
-1. 표시된 라벨로 경로 선호 칩을 text 선택자로 탭합니다. "Route options" 시트가 열립니다.
-2. 시트에는 Best route, Fewer transfers, Less walking, Wheelchair accessible, Lowest cost 같은 라디오 행이 나열됩니다. 트리에서 각 라디오에는 `com.google.android.apps.maps:id/transit_route_option_`로 시작하는 리소스 id가 있고 행 라벨은 다음 줄에 있습니다. 행 라벨을 텍스트로 탭하거나 시트가 정지한 동안 라디오 ref를 탭합니다.
+1. 표시된 라벨("Best route" 또는 "Filter by")로 경로 선호 칩을 text 선택자로 탭합니다. "Route options" 시트가 열립니다.
+2. 시트에는 Best route, Fewer transfers, Less walking, Wheelchair accessible, Lowest cost 같은 라디오 행이 나열됩니다(최신 빌드에는 Earliest arrival도 포함됩니다). 트리에서 각 라디오에는 `com.google.android.apps.maps:id/transit_route_option_`로 시작하는 리소스 id가 있고 행 라벨은 다음 줄에 있습니다. 행 라벨을 텍스트로 탭하거나 시트가 정지한 동안 라디오 ref를 탭합니다.
 3. 시트를 다시 읽고 원하는 라디오가 `[checked]`로 표시되었는지 확인합니다. 그런 다음 "Apply"를 탭합니다. Cancel은 경로를 바꾸지 않고 시트를 닫습니다.
 4. 경로 목록이 다시 로드될 때까지 약 7초 기다립니다. 칩이 이제 `[checked]`와 함께 선택한 옵션을 표시하는지 확인한 뒤 새 카드를 읽습니다.
 
@@ -39,11 +39,11 @@
 
 ## 선호 모드 변경
 
-모드 칩은 모든 상자가 선택되어 있으면 "All modes"라고 표시됩니다. 변경 후에는 "4 modes [checked]"처럼 선택된 옵션 수를 표시합니다.
+모드 칩은 이전 빌드에서 모든 상자가 선택되어 있으면 "All modes"라고 표시됩니다. Google Maps 26.49 같은 최신 빌드는 "Modes" 또는 "Preferred modes"처럼 더 짧은 라벨을 사용할 수 있습니다. 변경 후에는 "4 modes [checked]"처럼 선택된 옵션 수를 표시합니다.
 
-1. 라벨로 모드 칩을 text 선택자로 탭합니다. 예: "All modes" 또는 "4 modes". "Preferred modes" 시트가 열립니다.
-2. 시트에는 Bus, Train, Subway, Drive, Ride service 체크박스와 체크박스 노드가 없는 "Connections to transit" 라벨이 있습니다.
-3. 체크박스 노드에는 라벨이나 설명이 없고 각 노드는 `phone read`에서 해당 텍스트 행 바로 앞 줄에 있습니다. 행 라벨 자체를 텍스트로 탭합니다("Bus", "Train", "Subway", "Drive" 또는 "Ride service"). 그러면 옆의 체크박스가 토글됩니다.
+1. 표시된 라벨로 모드 칩을 text 선택자로 탭합니다. 예: "All modes", "Modes" 또는 "4 modes". "Preferred modes" 시트가 열립니다.
+2. 이전 빌드의 시트에는 Bus, Train, Subway, Drive, Ride service 체크박스와 체크박스 노드가 없는 "Connections to transit" 라벨이 있습니다. Google Maps 26.49 같은 최신 빌드는 Subway, Bus, Train, Ferry를 나열합니다.
+3. 체크박스 노드에는 라벨이나 설명이 없고 각 노드는 `phone read`에서 해당 텍스트 행 바로 앞 줄에 있습니다. 행 라벨 자체를 텍스트로 탭합니다("Bus", "Train", "Subway", "Drive", "Ride service" 또는 "Ferry"). 그러면 옆의 체크박스가 토글됩니다.
 4. 시트를 다시 읽고 각 라벨을 바로 위 줄의 체크박스와 맞춥니다. 예를 들어 "Bus" 위의 상자가 해제되어 있으면 버스가 꺼진 것이고 다른 상자는 여전히 `[checked]`를 표시합니다.
 5. "Apply"를 탭하고 약 7초 기다립니다. 칩이 선택된 모드 수를 표시하는지 확인한 뒤 카드를 읽습니다. Cancel은 변경을 버립니다.
 
@@ -51,7 +51,7 @@
 
 ## 출발, 도착 또는 마지막 운행 시간 설정
 
-시간 칩은 모드 칩 옆에 있으며 안정적인 리소스 id가 없습니다. 라벨이 동적입니다. 새 경로에서는 "Depart at 9:21 AM"이고, 선택을 적용한 뒤에는 "Arrive by Sat, Jan 2, 6:45 PM [checked]" 또는 "Last available time [checked]"가 됩니다. 경로를 한 번 읽고 칩의 현재 라벨을 얻은 다음 text 선택자로 탭합니다. 탭이 도착하기 전에 분이 바뀌면 다시 읽습니다.
+시간 칩은 모드 칩 옆에 있으며 안정적인 리소스 id가 없습니다. 라벨이 동적입니다. 새 경로에서는 "Depart at 9:21 AM"(Google Maps 26.49 같은 최신 빌드에서는 "Leave")이고, 선택을 적용한 뒤에는 "Arrive by Sat, Jan 2, 6:45 PM [checked]" 또는 "Last available time [checked]"가 됩니다. 경로를 한 번 읽고 칩의 현재 라벨을 얻은 다음 text 선택자로 탭합니다. 탭이 도착하기 전에 분이 바뀌면 다시 읽습니다.
 
 선택기 시트에는 Depart at, Arrive by, Last의 세 탭이 있습니다. 탭을 리소스 id와 res 선택자로 탭합니다:
 - `com.google.android.apps.maps:id/departat_button`
@@ -74,6 +74,15 @@ Depart at과 Arrive by 사이를 전환해도 선택기에 이미 있는 시간�
 1. 시간 칩에서 선택기를 열고 Last 탭을 리소스 id와 res 선택자로 탭합니다.
 2. 휠과 날짜가 "Last available transit" 텍스트로 바뀌고 Cancel과 Set만 남습니다. 시트를 읽어 해당 텍스트를 확인합니다.
 3. "Set"을 탭하고 약 8초 기다립니다. 칩은 "Last available time [checked]"를 표시하고 카드는 자정을 넘어 다음 날 이름인 (Saturday) 등을 함께 표시할 수 있는 마지막 여정을 보여줍니다.
+
+## Android 15(Google Maps 26.49) 라벨 변형
+
+실제 휴대폰(Samsung SM-S9310, Android 15, Google Maps 26.49.00.1032234246, 로그아웃 상태, `verification.json` 참고)에서 읽기 전용으로 확인했습니다.
+
+- 이 빌드에서 경로 선호 칩은 `"Filter by"`로 읽히고(`"Best route"` 아님) `"Best route"`, `"Fewer transfers"`, `"Less walking"`, `"Wheelchair accessible"`, `"Lowest cost"`와 함께 `"Earliest arrival"`을 추가로 제공합니다.
+- 시간 칩은 `"Leave"`로 읽히며(`"Depart at <time>"` 아님), 선택기 탭 리소스 id(`departat_button`, `arriveby_button`, `lastavailable_button`)와 `"Last available transit"` 화면은 에뮬레이터 레이아웃과 같습니다.
+- Preferred modes 시트는 `"Subway"`, `"Bus"`, `"Train"`, `"Ferry"`를 나열합니다. 이전 에뮬레이터 라벨(`"Best route"`, `"All modes"`, `"Depart at ..."`)을 가정하지 말고 화면을 읽어 표시된 칩 라벨과 맞춥니다.
+- 이 실제 휴대폰 확인에서는 칩, 시트, 선택기 탭을 연 뒤 `"Cancel"`으로 나왔으며 변경한 설정을 적용해 다시 읽지는 않았습니다.
 
 ## 보고 전
 

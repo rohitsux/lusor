@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.17] (2027-01-02)
+
+### Fixed
+
+- **App bar chrome inside root `CoordinatorLayout` `ScrollView`s.** Exempted non-interactive header and bottom chrome bars nested only inside root-like scroll containers in bundled `@lusor/local` `stableChromeFingerprint()` so app bar chrome stays visible while scrollable body rows and inline cards remain masked. [#445](https://github.com/lusor-ai/lusor/pull/445) by [@omkarjainak](https://github.com/omkarjainak).
+- **Ambiguous load-more pagination stop.** Stopped bundled `@lusor/local` `crawl` pagination when multiple load-more rows match instead of tapping an ambiguous control. [#456](https://github.com/lusor-ai/lusor/pull/456) by [@omkarjainak](https://github.com/omkarjainak).
+- **Timed-out `goto` first-tap guard.** Checked the abort signal before dispatching the first `goto` tap in the bundled agent loop so a timed-out step does not send a late tap. [#455](https://github.com/lusor-ai/lusor/pull/455) by [@omkarjainak](https://github.com/omkarjainak).
+- **Windows path matching during CLI bundling.** Matched `lusor-local.ts` with `basename(path)` instead of a forward-slash suffix in `packages/cli/scripts/build.ts` so Windows builds resolve the bundled local runner cleanly. [#516](https://github.com/lusor-ai/lusor/pull/516) by [@pratyush2514](https://github.com/pratyush2514).
+
 ## [0.2.16] (2027-01-02)
 
 ### Fixed

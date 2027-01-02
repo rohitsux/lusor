@@ -1,6 +1,6 @@
 # Lusor hiring challenge
 
-The optional Lusor engineering hiring challenge has two tracks. **Option A** is the primary track. Ship a real code pull request to [`github.com/lusor-ai/phone-cli`](https://github.com/lusor-ai/phone-cli) or [`github.com/lusor-ai/lusor`](https://github.com/lusor-ai/lusor) with reproduction steps, regression tests, and honest AI assistance disclosure. **Option B** is the **App Evaluation + Skill + Proof** track on a prioritized mobile app from [`TARGET-APPS.md`](../TARGET-APPS.md). Submitting a challenge pull request is voluntary and optional for hiring applicants, and does not guarantee a response, timeline, interview, job offer, or cash payment.
+The optional Lusor engineering hiring challenge has two tracks. **Option A** is the primary track. Ship a real code pull request to [`github.com/lusor-ai/phone-cli`](https://github.com/lusor-ai/phone-cli), [`github.com/lusor-ai/lusor`](https://github.com/lusor-ai/lusor), or the experimental pure-Blood repository [`github.com/lusor-ai/blood-phone`](https://github.com/lusor-ai/blood-phone) with reproduction steps, regression tests, and honest AI assistance disclosure. **Option B** is the **App Evaluation + Skill + Proof** track on a prioritized mobile app from [`TARGET-APPS.md`](../TARGET-APPS.md). Submitting a challenge pull request is voluntary and optional for hiring applicants, and does not guarantee a response, timeline, interview, job offer, or cash payment.
 
 ## Contributor License Agreement
 
@@ -10,10 +10,11 @@ Signing the [Lusor Contributor License Agreement (v1.0)](../CLA.md) at [https://
 
 Ship a real fix or improvement to Lusor's open-source phone control stack:
 
-1. Star [`lusor-ai/lusor`](https://github.com/lusor-ai/lusor) and [`lusor-ai/phone-cli`](https://github.com/lusor-ai/phone-cli) on GitHub, and follow and like [Lusor on LinkedIn](https://www.linkedin.com/company/lusor).
-2. Pick a real issue or bug in either repository:
+1. Star [`lusor-ai/lusor`](https://github.com/lusor-ai/lusor) and [`lusor-ai/phone-cli`](https://github.com/lusor-ai/phone-cli) on GitHub (and [`lusor-ai/blood-phone`](https://github.com/lusor-ai/blood-phone) if contributing there), and follow and like [Lusor on LinkedIn](https://www.linkedin.com/company/lusor).
+2. Pick a real issue or bug in any of these repositories:
    - [`github.com/lusor-ai/phone-cli`](https://github.com/lusor-ai/phone-cli): Rust or TypeScript fixes in the iPhone or Android driver, selector engine, snapshot pipeline, daemon, or cross-platform support. Check open issues at [`github.com/lusor-ai/phone-cli/issues`](https://github.com/lusor-ai/phone-cli/issues).
-   - [`github.com/lusor-ai/lusor`](https://github.com/lusor-ai/lusor): fixes or improvements in `packages/local`, `packages/cli`, `packages/sdk`, or `packages/sdk-python`.
+   - [`github.com/lusor-ai/lusor`](https://github.com/lusor-ai/lusor): fixes or improvements in `packages/local`, `packages/cli`, `packages/sdk`, or `packages/sdk-python`. Check open issues at [`github.com/lusor-ai/lusor/issues`](https://github.com/lusor-ai/lusor/issues).
+   - [`github.com/lusor-ai/blood-phone`](https://github.com/lusor-ai/blood-phone) (experimental pure-Blood track): driver, snapshot, formatter, or stdio MCP fixes in pure Blood with zero external packages, zero `std.Unsafe`, zero C FFI, and strict parity and benchmark verification. Check open issues at [`github.com/lusor-ai/blood-phone/issues`](https://github.com/lusor-ai/blood-phone/issues).
 3. Test your change against a real phone, emulator, or simulator when the fix touches device behavior. You can connect an iPhone via native iOS 27+ in `phone-cli`, WebDriverAgent over an isolated tunnel (`--wda-url`), USB `iproxy`, or iOS Simulator. You can connect an Android device via Wi-Fi (`adb connect` and Wireless Debugging), USB `adb`, or Android Emulator.
 4. Open a pull request that includes exact reproduction steps, regression tests covering the fix, redacted verification output naming the device or environment used, and an honest disclosure of any AI assistance you used to write or debug the code.
 
@@ -29,7 +30,7 @@ Run `phone-cli` against a prioritized mobile app from [`TARGET-APPS.md`](../TARG
 
 ## Historical submissions
 
-[`challenges/submissions/`](submissions/README.md) archives historical submissions from retired offline challenges. All new hiring challenge submissions use Option A (a code pull request to `phone-cli` or `lusor`) or Option B (the App Evaluation + Skill + Proof format under `skills-unverified/<app>/SKILL.md`, or `skills/<app>/` for Tier 2 verified app updates).
+[`challenges/submissions/`](submissions/README.md) archives historical submissions from retired offline challenges. All new hiring challenge submissions use Option A (a code pull request to `phone-cli`, `lusor`, or `blood-phone`) or Option B (the App Evaluation + Skill + Proof format under `skills-unverified/<app>/SKILL.md`, or `skills/<app>/` for Tier 2 verified app updates).
 
 ## License
 

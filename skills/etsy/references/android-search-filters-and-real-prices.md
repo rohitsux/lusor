@@ -1,6 +1,6 @@
 # Android search, filters and real prices
 
-Use this guide on Android when a task sorts or filters Etsy results, compares prices, or needs the price, rating or shipping of one listing. Checked signed out on an Android Emulator (Android 17, API 37, 1080x2400) with Etsy 8.10.0 and phone-cli 0.7.7. Not yet checked on a real phone.
+Use this guide on Android when a task sorts or filters Etsy results, compares prices, or needs the price, rating or shipping of one listing. Originally checked signed out by the contributor on an Android Emulator (Android 17, API 37, 1080x2400) with Etsy 8.10.0 and phone-cli 0.7.7. Guest search, the Filter icon panel, Physical items and Price filter controls, applied filter chips, and listing detail reads were also verified read-only on a real phone (Samsung SM-S9310, Android 15, Etsy 8.10.0; see verification.json).
 
 This file avoids double hyphens, so options of `phone tap` and `phone type` are named in words: text selector, desc selector, res selector, clear option.
 

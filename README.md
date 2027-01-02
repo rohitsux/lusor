@@ -36,7 +36,9 @@
 
 | Start with | Command or URL |
 | --- | --- |
-| Local CLI | `npx lusor-ai` |
+| Flagship CLI (`phone-cli`) | `npm install -g phone-cli` ([`lusor-ai/phone-cli`](https://github.com/lusor-ai/phone-cli)) |
+| Local Lusor CLI | `npx lusor-ai` |
+| Experimental Blood CLI (`blood-phone`) | `npx -y blood-phone devices` ([`lusor-ai/blood-phone`](https://github.com/lusor-ai/blood-phone)) |
 | Remote MCP | `https://mcp.lusor.ai/mcp` |
 | Kits and App Skills | `npx skills add lusor-ai/lusor` |
 
@@ -153,6 +155,15 @@ This repository separates mobile automation knowledge into two MIT-licensed laye
 
 - **App Skills ([`skills/`](skills)).** Compact per-app navigation manuals that teach an agent where controls live, which steps work, and which traps to avoid in one app.
 - **Lusor Kits ([`kits/`](kits)).** Runnable outcome-first jobs that combine deterministic `phone.*` scripts, Pi agent fallback when screens diverge, declared capabilities and pause gates, a JSON Schema (`output.schema.json`), and verified real-phone output (`sample-output.json`).
+
+### Create a skill
+
+Contribute an app skill so any coding agent can drive a mobile app reliably:
+
+1. Pick an app from [`TARGET-APPS.md`](TARGET-APPS.md), either a [Tier 1 missing app](TARGET-APPS.md#tier-1-high-demand-missing-apps) or a [Tier 2 core app stress evaluation](TARGET-APPS.md#tier-2-core-app-stress-evaluations).
+2. Run 3 to 5 realistic multi-step tasks with [`phone-cli`](https://github.com/lusor-ai/phone-cli) (`npm install -g phone-cli`) or `npx lusor-ai` on an Android phone (Wi-Fi, USB `adb`, or Android Emulator) or an iPhone (native iOS 27+ in `phone-cli`, isolated tunnel WDA `--wda-url`, USB `iproxy`, or iOS Simulator). Record commands, pass or fail, step counts, latency, and any bugs or app quirks you hit.
+3. Add `skills-unverified/<app>/SKILL.md` (or a substantive `references/*.md` flow guide under `skills/<app>/` for an existing verified app) following [`skills/README.md`](skills/README.md). Keep zero em dashes, en dashes, or double hyphens in `SKILL.md`. If you include an optional `app-map.json`, clean and check it with `phone map sanitize` and `phone map validate <path> --strict`.
+4. Open a pull request with redacted before-versus-after proof stating real phone versus emulator or simulator, sign commits with `git commit -s`, and sign the [CLA](https://lusor.ai/cla) to merge. Skills verified on a real phone and promoted into `skills/` earn 2,500 Lusor credits, and verified `skills/` reference updates earn 500 credits under [`skills/README.md#credit-bounty`](skills/README.md#credit-bounty).
 
 ### Available Kits
 
@@ -590,7 +601,13 @@ That 116/116 score came from the production Lusor build on 9 November 2026 with 
 
 ## Contributing
 
-Issues and pull requests are welcome, especially new Kits and App Skills. Read [CONTRIBUTING.md](CONTRIBUTING.md) first. To report a vulnerability, see [SECURITY.md](SECURITY.md).
+Issues and pull requests are welcome across our open-source repositories:
+
+- **Bug fixes and code PRs.** Pick an open issue in [`lusor-ai/phone-cli/issues`](https://github.com/lusor-ai/phone-cli/issues) (Rust CLI, iOS 27+ and Android drivers, MCP server), [`lusor-ai/lusor/issues`](https://github.com/lusor-ai/lusor/issues) (`packages/local`, `packages/cli`, `packages/sdk`, `packages/sdk-python`), or the experimental pure-Blood CLI [`lusor-ai/blood-phone/issues`](https://github.com/lusor-ai/blood-phone/issues).
+- **App Skills and Kits.** Follow [`TARGET-APPS.md`](TARGET-APPS.md) and [`skills/README.md`](skills/README.md) to add a skill under `skills-unverified/<app>/SKILL.md` or a verified flow guide under `skills/<app>/references/`.
+- **Hiring challenges and careers.** See [`challenges/README.md`](challenges/README.md) and [lusor.ai/careers](https://lusor.ai/careers).
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) first. To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
 ## Responsible use
 

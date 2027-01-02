@@ -1,6 +1,6 @@
 # Android 검색, 필터, 실제 가격
 
-Android에서 작업이 Etsy 결과를 정렬하거나 필터링하거나, 가격을 비교하거나, 매물 하나의 가격, 평점, 배송이 필요할 때 이 가이드를 사용합니다. Android Emulator(Android 17, API 37, 1080x2400)에서 Etsy 8.10.0과 phone-cli 0.7.7로 로그아웃 상태로 확인했습니다. 실제 휴대폰에서는 아직 확인하지 않았습니다.
+Android에서 작업이 Etsy 결과를 정렬하거나 필터링하거나, 가격을 비교하거나, 매물 하나의 가격, 평점, 배송이 필요할 때 이 가이드를 사용합니다. 기여자가 Android Emulator(Android 17, API 37, 1080x2400)에서 Etsy 8.10.0과 phone-cli 0.7.7로 로그아웃 상태로 처음 확인했습니다. 게스트 검색, Filter 아이콘 패널, Physical items 및 Price 필터 컨트롤, 적용된 필터 칩, 매물 상세 읽기는 실제 휴대폰(Samsung SM-S9310, Android 15, Etsy 8.10.0, verification.json 참고)에서도 읽기 전용으로 확인했습니다.
 
 이 파일은 이중 하이픈을 피하므로 `phone tap`과 `phone type`의 옵션은 텍스트 선택자, desc 선택자, res 선택자, clear 옵션처럼 말로 표기합니다.
 
