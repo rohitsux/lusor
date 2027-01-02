@@ -29,6 +29,7 @@ bundle_id: com.apple.Preferences
 
 ## iPhone
 - 페이지에서 값을 읽거나, 기본 목록 아래의 행을 열거나, 스위치를 토글하기 전에 [iPhone 설정을 안정적으로 읽고 변경하기](references/ios-settings.ko.md)를 참고합니다.
+- 무엇이든 켜거나 끄기 전에 [iPhone에서 설정 하나 변경하기](references/ios-changing-a-setting.ko.md)를 참고합니다: WebDriverAgent에서는 스위치 행의 네 요소 중 셋이 성공을 보고하지만 아무것도 바꾸지 않습니다. 그리고 iOS 27.3 네이티브 접근성에서는 각 스위치 행이 전체 행 하나의 요소로 합쳐지며 그 중앙은 여전히 아무 동작도 하지 않습니다.
 - 기본 목록은 그룹별로 구성됩니다(위에서 아래): Apple Account 카드; Wi-Fi, Bluetooth, Cellular, Battery; General, Accessibility, Camera, Appearance 또는 Display & Brightness(화면에 표시되는 쪽), 그 밖의 기기 페이지; Notifications, Sounds & Haptics, Focus, Screen Time; Face ID & Passcode, Privacy & Security; 이어서 Wallet & Apple Pay 같은 Apple 서비스.
 - Dark와 Light 모양 사이를 전환하려면 라벨에 `"09:41, Dark"`처럼 시각이 포함된 Dark 또는 Light 행을 탭합니다. Automatic은 토글하지 않으며, 변경 후 체크 표시를 다시 읽어 확인합니다.
 - iOS 18 이상에서는 설치된 각 앱의 설정이 기본 목록 맨 아래 행인 Apps 안에 모여 있습니다. 이전 버전에서는 기본 목록 하단에 앱들이 직접 나열됩니다.

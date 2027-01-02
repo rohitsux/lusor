@@ -1,6 +1,15 @@
 {
   "runs": [
     {
+      "date": "2027-01-02",
+      "result": "pass",
+      "task": "Verify iOS Settings > Accessibility > Motion Reduce Motion toggle behavior on iOS 27.3.0: confirm row/label tap is a no-op, right-hand switch thumb flips REDUCE_MOTION 0 -> 1 and inserts Prefer Cross-Fade Transitions rows, parent Accessibility Motion row omits state, reopening Motion confirms persistence at 1, and second thumb tap reverts cleanly to 0.",
+      "platform": "ios",
+      "device": "iPhone 16 (iPhone17,3)",
+      "os_version": "iOS 27.3.0",
+      "app_version": "Settings (iOS 27.3.0)"
+    },
+    {
       "date": "2026-12-08",
       "result": "pass",
       "task": "Open Settings, go to About phone, and report the device model and Android version without changing any settings",
