@@ -45,6 +45,16 @@ This is the one that will produce a wrong answer. Opening each of the eight samp
 
 The differences are whole and half hours, which is consistent with each photo carrying the time zone it was taken in, but this guide has not confirmed the cause. What matters is the consequence: when a task names the day a photo was taken, do not look for that day in the grid names. Open photos and read the date on the page, and when you report a date say which of the two you read.
 
+## Search, and why it is not the way to find a photo here
+
+The `Search` tab does not expose a search field the way other apps do. There is no element with the `search` role: the input is an unnamed text element that carries focus, sitting behind a placeholder reading `Search your library`. Taking the ref of an element by its role, which works in Settings, Maps and Files, finds nothing here. Take the focused text element instead.
+
+Once a term is typed the two result tabs carry their own counts, as `Photos (0)` and `Collections (0)`, with the active one marked selected, so the number of matches is readable without counting rows.
+
+On a Simulator the answer is always zero. Searching `August` returned `No Results` with `Photos (0)`, on a library holding five photos dated in August, and the app says why: `Photos is analysing your library to provide accurate search results.` A banner reading `Some Results May Not Appear` is on the tab before you type anything.
+
+So a `No Results` here is not evidence that a photo is absent. Use the library grid and the dates on the photos themselves, and if a task depends on search, say that the library is still being indexed rather than reporting nothing found.
+
 ## Opening a photo
 
 Tap the image by its grid name. The open photo has `Back`, `More`, `Share`, `Info`, `Edit` and `Delete`, and its own date and time as two separate text elements at the top. `Back` returns to the grid.
