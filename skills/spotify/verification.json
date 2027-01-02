@@ -26,6 +26,24 @@
       "device": "Samsung SM-S9310",
       "os_version": "Android 15",
       "app_version": "9.2.6.2785"
+    },
+    {
+      "date": "2027-01-02",
+      "result": "pass",
+      "task": "Multi-step Android Spotify interact checks covering cold open state tree, Search tab and back recovery, Your Library to Home tab navigation (115 to 131 elements), and mini-player selector verification",
+      "platform": "android",
+      "device": "Samsung SM-G973F",
+      "os_version": "Android 12",
+      "app_version": "9.0.64.608"
+    },
+    {
+      "date": "2027-01-02",
+      "result": "pass",
+      "task": "Read-only Android 15 Spotify check covering 5-tab bottom bar descriptions, Now Playing Bar child controls (play_pause_button), Search query submit, Content filters Songs chip with Clear filter selection, and Back recovery to Search landing screen",
+      "platform": "android",
+      "device": "Samsung SM-S9310",
+      "os_version": "Android 15",
+      "app_version": "9.2.6.2785"
     }
   ]
 }

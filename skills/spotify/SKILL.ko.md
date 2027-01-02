@@ -37,6 +37,7 @@ bundle_id: com.spotify.client
 ## 참고 가이드
 - [references/sign-in-and-guest-gates.ko.md](references/sign-in-and-guest-gates.ko.md): Android와 iPhone의 로그아웃 시작 화면, 명시적 Android 무료 가입 흐름, 비밀번호 처리, 생년월일 기본값 및 선택기 조작, 온보딩 완료 규칙 안내입니다.
 - [references/android-library-queue-and-player.ko.md](references/android-library-queue-and-player.ko.md): Android에서 라이브러리를 정렬하거나 대기열을 사용하고, 팟캐스트 속도나 슬립 타이머를 설정하거나, 플레이리스트를 변경하거나, 곡 크레딧을 확인하기 전에 읽습니다. 화면 트리에서 빠지는 내용과 피해야 할 대기열 제스처를 다룹니다.
+- [references/android-search-and-recovery.ko.md](references/android-search-and-recovery.ko.md): Android에서 여러 단계 검색, 필터 칩 또는 뒤로 탐색이 오래된 뷰, 오버레이, 느린 화면 트리 스크레이프를 만나면 읽습니다.
 
 ## 보고 전 확인
 화면에 표시된 정확한 제목과 아티스트를 보고하고, 현재 재생 중인지 일시정지 상태인지 함께 알립니다.
