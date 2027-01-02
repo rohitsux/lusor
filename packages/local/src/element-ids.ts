@@ -80,6 +80,16 @@ const reflects = (rows: readonly Row[], query: string): boolean => {
   return words.length > 0 && rows.some((r) => words.every((w) => r.sig.includes(w)));
 };
 
+function decodeTreeText(raw: string | undefined): string {
+  if (!raw) return "";
+  if (!raw.includes("\\")) return raw;
+  try {
+    return JSON.parse(`"${raw}"`) as string;
+  } catch {
+    return raw;
+  }
+}
+
 export function parseTree(tree: string): { nodes: Node[]; ios: boolean } {
   const nodes: Node[] = [];
   const stack: number[] = [];
@@ -90,12 +100,12 @@ export function parseTree(tree: string): { nodes: Node[]; ios: boolean } {
     const f = a ? null : ANDROID_FULL_LINE.exec(line);
     if (a) {
       node = {
-        line: lineNo, indent: a[1]!.length, index: a[2] ? Number(a[2]) : null, cls: a[3]!, rid: a[4] ?? "", text: a[5] ?? "",
+        line: lineNo, indent: a[1]!.length, index: a[2] ? Number(a[2]) : null, cls: a[3]!, rid: a[4] ?? "", text: decodeTreeText(a[5]),
         b: [Number(a[7]), Number(a[8]), Number(a[9]), Number(a[10])], parent: -1, kids: [], sig: "", flags: (a[6] ?? "").trim(),
       };
     } else if (f) {
       node = {
-        line: lineNo, indent: f[1]!.length, index: f[2] ? Number(f[2]) : null, cls: f[3]!, rid: f[4] ?? "", text: f[9] ?? "",
+        line: lineNo, indent: f[1]!.length, index: f[2] ? Number(f[2]) : null, cls: f[3]!, rid: f[4] ?? "", text: decodeTreeText(f[9]),
         b: [Number(f[5]), Number(f[6]), Number(f[7]), Number(f[8])], parent: -1, kids: [], sig: "",
         flags: `${/ checked=true\b/.test(line) ? "Checked " : ""}${/ selected=true\b/.test(line) ? "Selected" : ""}`.trim(),
         ...(/ scrollable=true\b/.test(line) ? { scrollable: true } : {}),
