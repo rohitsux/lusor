@@ -4,6 +4,31 @@ Full release notes are on [GitHub Releases](https://github.com/lusor-ai/lusor/re
 The SDK keeps its own changelog in [`packages/sdk/CHANGELOG.md`](packages/sdk/CHANGELOG.md),
 with the same versions as [`@lusor/sdk`](https://www.npmjs.com/package/@lusor/sdk) on npm.
 
+## 0.7.42 (2027-01-02)
+
+### Added
+
+- **Community app skill additions (`skills-unverified/`).**
+  - Added iOS 26.5 Simulator findings for Apple Calendar (`skills-unverified/apple-calendar`). [#553](https://github.com/lusor-ai/lusor/pull/553) by [@rohitsux](https://github.com/rohitsux).
+
+### Changed
+
+- **Korean README homepage link (`README.ko.md`).** Added a direct link to the Korean website (`https://lusor.ai/ko`) in the Korean README footer.
+
+### Fixed
+
+- **Python SDK retry, workspace validation, recovery hints, and non-JSON stream text (`packages/sdk-python`).**
+  - Honored zero-second `Retry-After` responses in `Lusor._read()` instead of discarding `0.0` as falsy and falling back to exponential backoff. [#539](https://github.com/lusor-ai/lusor/pull/539) by [@chaos666888](https://github.com/chaos666888).
+  - Raised `LusorError` when `/v1/me` returns a malformed workspace payload instead of surfacing raw attribute, type, or value errors. [#544](https://github.com/lusor-ai/lusor/pull/544) by [@ccunntr-beep](https://github.com/ccunntr-beep).
+  - Included the explicit `workspace_id` argument in failed status-read recovery hints across `agent()`, `scrape()`, `crawl()`, and `interact()`. [#547](https://github.com/lusor-ai/lusor/pull/547) by [@k12345663](https://github.com/k12345663).
+  - Rejected `NaN`, `Infinity`, and `-Infinity` constants during JSON event parsing so non-JSON event and error payloads preserve raw text. [#551](https://github.com/lusor-ai/lusor/pull/551) by [@k12345663](https://github.com/k12345663).
+- **TypeScript SDK SSE line prefix matching (`packages/sdk`).** Checked `line.startsWith(this.prefix)` instead of `line.indexOf(this.prefix)` in `Stream.ts` so SSE comments and unknown fields containing `data:` do not inject events. [#550](https://github.com/lusor-ai/lusor/pull/550) by [@k12345663](https://github.com/k12345663).
+- **Shared Rust driver occlusion, selector matching, and iOS 27 traits (`crates/lusor-drivers`, `crates/lusor-ios-native`).**
+  - Stopped iOS list rows (`Cell`, `UITableViewCell`, `UICollectionViewCell`) from marking earlier non-row controls as occluded while preserving row-over-row and Android checks. [#546](https://github.com/lusor-ai/lusor/pull/546) by [@rohitsux](https://github.com/rohitsux).
+  - Matched horizontal ellipsis (`U+2026`) and three ASCII dots (`...`) interchangeably in `text` and `desc` selectors. [lusor-ai/phone-cli#202](https://github.com/lusor-ai/phone-cli/pull/202) by [@aayush-arya](https://github.com/aayush-arya).
+  - Kept expanded Android bottom sheets in the occlusion pass so controls behind them are marked occluded. [lusor-ai/phone-cli#203](https://github.com/lusor-ai/phone-cli/pull/203) by [@mountainmoon](https://github.com/mountainmoon).
+  - Decoded language-independent iOS 27 `ATTR_TRAITS` bitmasks in `axstate.rs` instead of relying on hardcoded class names. [lusor-ai/phone-cli#194](https://github.com/lusor-ai/phone-cli/pull/194) by [@ningxzx](https://github.com/ningxzx) (fixes [lusor-ai/phone-cli#172](https://github.com/lusor-ai/phone-cli/issues/172)).
+
 ## 0.7.41 (2027-01-02)
 
 ### Added

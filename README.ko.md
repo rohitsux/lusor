@@ -46,7 +46,7 @@
 - **옵트인 로컬 녹화.** 로컬 CLI 실행은 `--record`를 전달할 때만 영상을 녹화하며 `recording.mp4`와 `steps.json`을 내 컴퓨터에 저장합니다.
 - **AndroidWorld 벤치마크.** 2026년 11월 9일 프로덕션 Lusor 빌드는 Mobilerun 채점기 기준 AndroidWorld 116/116, Google 원본 채점기 기준 114/116을 기록했으며 작업당 중앙값 48.2초, 전체 모델 비용 $2.95를 달성했습니다. [AndroidWorld 결과](https://lusor.ai/benchmarks/androidworld)를 참고하세요. 이 저장소의 오픈소스 CLI와 로컬 러너는 별도로 벤치마크하지 않았습니다.
 
-[문서](https://docs.lusor.ai) · [llms.txt](https://docs.lusor.ai/llms.txt) · [다른 도구와의 비교](#다른-도구와의-비교)
+[한국어 웹사이트](https://lusor.ai/ko) · [문서](https://docs.lusor.ai) · [llms.txt](https://docs.lusor.ai/llms.txt) · [다른 도구와의 비교](#다른-도구와의-비교)
 
 새 릴리스 소식을 받으려면 이 저장소에 Star를 눌러 두세요.
 
