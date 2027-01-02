@@ -22,9 +22,23 @@ const ATTR_VALUE: &str = "64";
 const ATTR_TRAITS: &str = "77";
 const ATTR_ROLE_DESC: &str = "78";
 
+/// UIAccessibilityTraits / AXTraits bitmask values (attribute 77).
+const TRAIT_BUTTON: i128 = 0x1;
+const TRAIT_LINK: i128 = 0x2;
+const TRAIT_IMAGE: i128 = 0x4;
+const TRAIT_SELECTED: i128 = 0x8;
+const TRAIT_KEYBOARD_KEY: i128 = 0x20;
+const TRAIT_STATIC_TEXT: i128 = 0x40;
+const TRAIT_NOT_ENABLED: i128 = 0x100;
+const TRAIT_SEARCH_FIELD: i128 = 0x400;
+const TRAIT_ADJUSTABLE: i128 = 0x1000;
+/// AXRuntime private kAXTextEntryTrait: editable text input.
+const TRAIT_TEXT_ENTRY: i128 = 0x4_0000;
 /// UIAccessibilityTraits' private kAXIsEditingTrait: the text input holding
 /// keyboard focus.
 const TRAIT_IS_EDITING: i128 = 0x20_0000;
+/// AXRuntime private kAXSecureTextFieldTrait: password / secure text input.
+const TRAIT_SECURE_TEXT_FIELD: i128 = 0x100_0000;
 
 pub const DUMP_INITIAL: &str = "AXPTreeDumpTypeInitialDump";
 pub const DUMP_ADDITIONAL: &str = "AXPTreeDumpTypeAdditionalData";
@@ -231,14 +245,20 @@ impl AxElem {
             _ => vec![],
         }
     }
+    fn traits(&self) -> i128 {
+        match self.attrs.get(ATTR_TRAITS) {
+            Some(AxV::I(t)) => *t,
+            _ => 0,
+        }
+    }
     fn enabled(&self) -> bool {
         !matches!(
             self.attrs.get(ATTR_ENABLED),
             Some(AxV::B(false)) | Some(AxV::I(0))
-        )
+        ) && (self.traits() & TRAIT_NOT_ENABLED) == 0
     }
     fn editing(&self) -> bool {
-        matches!(self.attrs.get(ATTR_TRAITS), Some(AxV::I(t)) if t & TRAIT_IS_EDITING != 0)
+        (self.traits() & TRAIT_IS_EDITING) != 0
     }
 }
 
@@ -363,25 +383,32 @@ fn element_type(e: &AxElem, is_root: bool) -> &'static str {
     }
     let roles = e.roles();
     let has = |r: &str| roles.iter().any(|x| x.eq_ignore_ascii_case(r));
+    let traits = e.traits();
+    let has_trait = |bit: i128| (traits & bit) != 0;
     if has("Toggle") || has("Switch") {
         "Switch"
-    } else if has("Secure Text Field") {
+    } else if has("Secure Text Field") || has_trait(TRAIT_SECURE_TEXT_FIELD) {
         "SecureTextField"
-    } else if has("Search Field") {
+    } else if has("Search Field") || has_trait(TRAIT_SEARCH_FIELD) {
         "SearchField"
-    } else if has("Text Field") || has("Text Area") || has("Text View") {
+    } else if has("Text Field")
+        || has("Text Area")
+        || has("Text View")
+        || has_trait(TRAIT_TEXT_ENTRY)
+        || has_trait(TRAIT_IS_EDITING)
+    {
         "TextField"
-    } else if has("Link") {
+    } else if has("Link") || has_trait(TRAIT_LINK) {
         "Link"
-    } else if has("Button") || has("Tab") || has("Back Button") {
+    } else if has("Button") || has("Tab") || has("Back Button") || has_trait(TRAIT_BUTTON) {
         "Button"
-    } else if has("Adjustable") {
+    } else if has("Adjustable") || has_trait(TRAIT_ADJUSTABLE) {
         "Slider"
-    } else if has("Image") {
+    } else if has("Image") || has_trait(TRAIT_IMAGE) {
         "Image"
-    } else if has("Key") || has("Keyboard Key") {
+    } else if has("Key") || has("Keyboard Key") || has_trait(TRAIT_KEYBOARD_KEY) {
         "Key"
-    } else if !e.label().is_empty() || !e.s(ATTR_VALUE).is_empty() {
+    } else if !e.label().is_empty() || !e.s(ATTR_VALUE).is_empty() || has_trait(TRAIT_STATIC_TEXT) {
         "StaticText"
     } else {
         "Other"
@@ -480,7 +507,7 @@ pub fn render(els: &[AxElem]) -> Rendered {
         if !value.is_empty() {
             line.push_str(&format!(", value: {}", quote_tree_value(&value)));
         }
-        if e.roles().iter().any(|r| r == "Selected") {
+        if e.roles().iter().any(|r| r == "Selected") || (e.traits() & TRAIT_SELECTED) != 0 {
             line.push_str(", Selected");
         }
         if !e.enabled() {
@@ -902,5 +929,238 @@ mod tests {
             format!("{head}, value: 'Wi-Fi, Disabled', Disabled")
         );
         assert_eq!(lines[3], format!("{head}, value: Wi-Fi, Disabled"));
+    }
+
+    #[test]
+    fn google_maps_search_bar_renders_as_text_field_from_traits() {
+        let app = elem(
+            1,
+            &[
+                (ATTR_FRAME, text("{{0, 0}, {430, 932}}")),
+                (ATTR_LABEL, text("Google Maps")),
+                (ATTR_CHILDREN, AxV::L(vec![AxV::E(2, 1), AxV::E(3, 1)])),
+            ],
+        );
+        // Real-device Google Maps search bar traits: 0x2200040000 (includes kAXTextEntryTrait 0x40000),
+        // with empty ATTR_ROLE_DESC.
+        let en_search = elem(
+            2,
+            &[
+                (ATTR_IDENT, text("SearchHeaderSearchTxtView")),
+                (ATTR_FRAME, text("{{60, 67}, {250, 48}}")),
+                (ATTR_LABEL, text("Query")),
+                (ATTR_PLACEHOLDER, text("Search here")),
+                (ATTR_VALUE, text("Search here")),
+                (ATTR_TRAITS, AxV::I(0x22_0004_0000)),
+                (ATTR_ROLE_DESC, AxV::L(vec![])),
+            ],
+        );
+        let zh_search = elem(
+            3,
+            &[
+                (ATTR_IDENT, text("SearchHeaderSearchTxtView")),
+                (ATTR_FRAME, text("{{60, 67}, {250, 48}}")),
+                (ATTR_LABEL, text("查询")),
+                (ATTR_PLACEHOLDER, text("在此处搜索")),
+                (ATTR_VALUE, text("在此处搜索")),
+                (ATTR_TRAITS, AxV::I(0x22_0004_0000)),
+                (ATTR_ROLE_DESC, AxV::L(vec![])),
+            ],
+        );
+        let rendered = render(&[app, en_search, zh_search]);
+        let lines: Vec<&str> = rendered.tree.lines().map(str::trim).collect();
+        assert!(
+            lines[1].starts_with("TextField, ")
+                && lines[1].contains("label: 'Query'")
+                && lines[1].contains("value: Search here"),
+            "English search bar line: {}",
+            lines[1]
+        );
+        assert!(
+            lines[2].starts_with("TextField, ")
+                && lines[2].contains("label: '查询'")
+                && lines[2].contains("value: 在此处搜索"),
+            "Chinese search bar line: {}",
+            lines[2]
+        );
+    }
+
+    #[test]
+    fn localized_chinese_buttons_and_headers_decode_from_traits() {
+        let app = elem(
+            1,
+            &[
+                (ATTR_FRAME, text("{{0, 0}, {430, 932}}")),
+                (ATTR_LABEL, text("Google Maps")),
+                (
+                    ATTR_CHILDREN,
+                    AxV::L(vec![AxV::E(2, 1), AxV::E(3, 1), AxV::E(4, 1)]),
+                ),
+            ],
+        );
+        let mic_btn = elem(
+            2,
+            &[
+                (ATTR_IDENT, text("RootHeaderMicBtn")),
+                (ATTR_FRAME, text("{{322, 67}, {48, 48}}")),
+                (ATTR_LABEL, text("语音搜索")),
+                (ATTR_TRAITS, AxV::I(0x2_0000_0001)),
+                (ATTR_ROLE_DESC, AxV::L(vec![text("按钮")])),
+            ],
+        );
+        let selected_tab = elem(
+            3,
+            &[
+                (ATTR_FRAME, text("{{16, 840}, {120, 48}}")),
+                (ATTR_LABEL, text("“探索”标签")),
+                (ATTR_TRAITS, AxV::I(0x2_0000_0009)),
+                (ATTR_ROLE_DESC, AxV::L(vec![text("按钮"), text("已选择")])),
+            ],
+        );
+        let header = elem(
+            4,
+            &[
+                (ATTR_FRAME, text("{{16, 500}, {200, 28}}")),
+                (ATTR_LABEL, text("本地生活脉搏")),
+                (ATTR_TRAITS, AxV::I(0x2_0001_0000)),
+                (ATTR_ROLE_DESC, AxV::L(vec![text("标题")])),
+            ],
+        );
+        let rendered = render(&[app, mic_btn, selected_tab, header]);
+        let lines: Vec<&str> = rendered.tree.lines().map(str::trim).collect();
+        assert!(
+            lines[1].starts_with("Button, ") && !lines[1].contains(", Selected"),
+            "Chinese button line: {}",
+            lines[1]
+        );
+        assert!(
+            lines[2].starts_with("Button, ") && lines[2].ends_with(", Selected"),
+            "Selected Chinese tab line: {}",
+            lines[2]
+        );
+        assert!(
+            lines[3].starts_with("StaticText, "),
+            "Chinese header should remain StaticText: {}",
+            lines[3]
+        );
+    }
+
+    #[test]
+    fn traits_decode_roles_and_disabled_without_english_role_desc() {
+        let app = elem(
+            1,
+            &[
+                (ATTR_FRAME, text("{{0, 0}, {430, 932}}")),
+                (
+                    ATTR_CHILDREN,
+                    AxV::L(vec![
+                        AxV::E(2, 1),
+                        AxV::E(3, 1),
+                        AxV::E(4, 1),
+                        AxV::E(5, 1),
+                        AxV::E(6, 1),
+                        AxV::E(7, 1),
+                        AxV::E(8, 1),
+                        AxV::E(9, 1),
+                    ]),
+                ),
+            ],
+        );
+        let search = elem(
+            2,
+            &[
+                (ATTR_FRAME, text("{{16, 60}, {300, 44}}")),
+                (ATTR_LABEL, text("搜索")),
+                (ATTR_TRAITS, AxV::I(TRAIT_SEARCH_FIELD)),
+            ],
+        );
+        let link = elem(
+            3,
+            &[
+                (ATTR_FRAME, text("{{16, 110}, {200, 30}}")),
+                (ATTR_LABEL, text("隐私政策")),
+                (ATTR_TRAITS, AxV::I(TRAIT_LINK)),
+            ],
+        );
+        let slider = elem(
+            4,
+            &[
+                (ATTR_FRAME, text("{{16, 150}, {300, 30}}")),
+                (ATTR_LABEL, text("音量")),
+                (ATTR_TRAITS, AxV::I(TRAIT_ADJUSTABLE)),
+            ],
+        );
+        let image = elem(
+            5,
+            &[
+                (ATTR_FRAME, text("{{16, 190}, {60, 60}}")),
+                (ATTR_LABEL, text("头像")),
+                (ATTR_TRAITS, AxV::I(TRAIT_IMAGE)),
+            ],
+        );
+        let key = elem(
+            6,
+            &[
+                (ATTR_FRAME, text("{{16, 620}, {35, 48}}")),
+                (ATTR_LABEL, text("a")),
+                (ATTR_TRAITS, AxV::I(TRAIT_KEYBOARD_KEY)),
+            ],
+        );
+        let secure = elem(
+            7,
+            &[
+                (ATTR_FRAME, text("{{16, 260}, {300, 44}}")),
+                (ATTR_LABEL, text("密码")),
+                (ATTR_VALUE, text("hunter2")),
+                (
+                    ATTR_TRAITS,
+                    AxV::I(TRAIT_SECURE_TEXT_FIELD | TRAIT_TEXT_ENTRY),
+                ),
+            ],
+        );
+        let disabled_btn = elem(
+            8,
+            &[
+                (ATTR_FRAME, text("{{16, 320}, {120, 44}}")),
+                (ATTR_LABEL, text("提交")),
+                (ATTR_TRAITS, AxV::I(TRAIT_BUTTON | TRAIT_NOT_ENABLED)),
+            ],
+        );
+        let static_text = elem(
+            9,
+            &[
+                (ATTR_FRAME, text("{{16, 380}, {120, 24}}")),
+                (ATTR_TRAITS, AxV::I(TRAIT_STATIC_TEXT)),
+            ],
+        );
+        let rendered = render(&[
+            app,
+            search,
+            link,
+            slider,
+            image,
+            key,
+            secure,
+            disabled_btn,
+            static_text,
+        ]);
+        let lines: Vec<&str> = rendered.tree.lines().map(str::trim).collect();
+        assert!(lines[1].starts_with("SearchField, "), "{}", lines[1]);
+        assert!(lines[2].starts_with("Link, "), "{}", lines[2]);
+        assert!(lines[3].starts_with("Slider, "), "{}", lines[3]);
+        assert!(lines[4].starts_with("Image, "), "{}", lines[4]);
+        assert!(lines[5].starts_with("Key, "), "{}", lines[5]);
+        assert!(rendered.keyboard);
+        assert!(
+            lines[6].starts_with("SecureTextField, ") && lines[6].contains("value: [secure]"),
+            "{}",
+            lines[6]
+        );
+        assert!(
+            lines[7].starts_with("Button, ") && lines[7].ends_with(", Disabled"),
+            "{}",
+            lines[7]
+        );
+        assert!(lines[8].starts_with("StaticText, "), "{}", lines[8]);
     }
 }
