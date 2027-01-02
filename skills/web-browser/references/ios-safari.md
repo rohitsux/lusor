@@ -15,7 +15,7 @@ On the iOS 26.5 layout below, Safari's bottom bar holds only Back, "Page Menu", 
 - "Bookmarks" opens the bookmarks sheet.
 - "All Tabs" opens the tab switcher.
 
-Settings > Apps > Safari > Tabs offers Bottom, Top and Compact layouts. Those three options are bare text nodes with no selected state in the tree, so you cannot read the current layout from a snapshot. Read the bar itself and find each control by its label instead of assuming a layout.
+Settings > Apps > Safari > Tabs offers Bottom, Top and Compact layouts, and the current one is readable: the three are buttons and the active one carries `selected`. On the device tested here that was `Compact`, which is the layout described above. Reading the bar itself still works and needs no navigation, so prefer it; open the setting when the bar is not what you expected. See [ios-safari-settings.md](ios-safari-settings.md).
 
 ## Private Browsing
 1. On iOS 26.5, tap "More", then "New Private Tab". On iOS 27.3 without a "More" button, open "Tabs" on the bottom bar and tap "Private, Tab Group" directly; see [iOS 27.3 differences](#ios-273-differences).
