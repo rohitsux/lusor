@@ -117,8 +117,13 @@ def _events(lines: Iterable[str]) -> Iterator[ServerSentEvent]:
             last_id = value
 
 
+def _reject_constant(value: str) -> NoReturn:
+    # Python accepts NaN and signed infinities as extensions to JSON.
+    raise ValueError(f"Invalid JSON constant: {value}")
+
+
 def _decode(data: str) -> object:
     try:
-        return json.loads(data)
+        return json.loads(data, parse_constant=_reject_constant)
     except ValueError:
         return data

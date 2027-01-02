@@ -46,6 +46,13 @@ class InstallStreamTest(unittest.TestCase):
                 list(events), [ServerSentEvent("message", {"name": "café 日本語"})]
             )
 
+    def test_invalid_json_error_preserves_text_body_and_message(self):
+        text = '{"message": Infinity}'
+        with self.assertRaises(LusorApiError) as caught:
+            self.open_events("text/plain", 400, body=text.encode())
+        self.assertEqual(caught.exception.body, text)
+        self.assertEqual(caught.exception.message, text)
+
     def test_http_failure_keeps_api_error(self):
         with self.assertRaises(LusorApiError):
             self.open_events("text/html", 503)

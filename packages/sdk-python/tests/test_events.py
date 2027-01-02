@@ -49,6 +49,17 @@ class EventStreamTest(unittest.TestCase):
                     expected,
                 )
 
+    def test_non_json_constants_preserve_the_entire_event_text(self) -> None:
+        for data in ("NaN", "Infinity", "-Infinity", '{"score": NaN}', "[1, Infinity]"):
+            with self.subTest(data=data):
+                events = _read(f"data: {data}\n\n".encode())
+                self.assertEqual(events, [ServerSentEvent("message", data)])
+
+    def test_quoted_constants_and_numbers_still_decode(self) -> None:
+        payload = {"label": "NaN", "values": ["Infinity", "-Infinity", 0, -1.5]}
+        events = _read(f"data: {json.dumps(payload)}\n\n".encode())
+        self.assertEqual(events, [ServerSentEvent("message", payload)])
+
     def test_keeps_unicode_line_separators_inside_data(self) -> None:
         payload = {"text": "a\u2028b\u2029c\x85d"}
         body = f"data: {json.dumps(payload, ensure_ascii=False)}\n\n".encode()
