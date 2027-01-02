@@ -29,6 +29,7 @@ bundle_id: com.apple.Preferences
 
 ## iPhone
 - See [Read and change iPhone Settings reliably](references/ios-settings.md) before reading a value off a page, opening a row below the main list, or toggling a switch.
+- See [Changing one setting on iPhone](references/ios-changing-a-setting.md) before you turn anything on or off: three of the four elements in a switch row report success and change nothing.
 - The main list comes in groups, top to bottom: the Apple Account card; Wi-Fi, Bluetooth, Cellular and Battery; General, Accessibility, Camera, Appearance or Display & Brightness (whichever the screen shows), and the other device pages; Notifications, Sounds & Haptics, Focus and Screen Time; Face ID & Passcode and Privacy & Security; then Apple services such as Wallet & Apple Pay.
 - To switch between Dark and Light appearance, tap the Dark or Light row, whose label includes the time such as `"09:41, Dark"`. Do not toggle Automatic, and read the checkmark back to confirm the change.
 - On iOS 18 and later, each installed app's settings are under Apps, the last row of the main list. Older versions list the apps themselves at the bottom of the main list.
