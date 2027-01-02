@@ -1,6 +1,7 @@
 import unittest
 from collections.abc import Callable
 from unittest.mock import patch
+from uuid import UUID
 
 import httpx2
 
@@ -68,6 +69,41 @@ class WaitErrorsTest(unittest.TestCase):
                 self.assertIn("Server disconnected", str(error))
                 self.assertIn(f"{read_with}('task-1')", str(error))
                 self.assertEqual(self.requests, ["POST", "GET"])
+
+    def test_recovery_hint_keeps_the_explicit_workspace(self) -> None:
+        workspace = UUID(int=1)
+        calls: tuple[tuple[str, Callable[[Lusor], object]], ...] = (
+            (
+                "get_agent_status",
+                lambda sdk: sdk.agent("fixture", workspace_id=workspace),
+            ),
+            (
+                "get_scrape_status",
+                lambda sdk: sdk.scrape("app://settings", workspace_id=str(workspace)),
+            ),
+            (
+                "get_crawl_status",
+                lambda sdk: sdk.crawl("app://settings", workspace_id=workspace),
+            ),
+            (
+                "get_interact_status",
+                lambda sdk: sdk.interact(
+                    "app://settings", prompt="fixture", workspace_id=workspace
+                ),
+            ),
+            (
+                "get_scrape_status",
+                lambda sdk: sdk.interact("app://settings", workspace_id=workspace),
+            ),
+        )
+        for read_with, call in calls:
+            for read in (_drop, _stall):
+                with self.subTest(read_with=read_with, read=read):
+                    error = self.failure(read, call)
+                    hint = f"{read_with}('task-1', workspace_id='{workspace}')"
+                    self.assertIn(hint, str(error))
+                    self.assertEqual(str(error).count(read_with), 1)
+                    self.assertEqual(self.requests, ["POST", "GET"])
 
     def test_request_timeout_stays_a_timeout_error(self) -> None:
         error = self.failure(_stall)
