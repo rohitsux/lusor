@@ -45,6 +45,20 @@ Use the stable ids instead. On the day, month and year views: `add-plus-button`,
 3. An event low in the hour grid sits under the bottom toolbar, and a tap aimed at its middle lands on the toolbar and reports success while doing nothing. The same happens to a month cell scrolled part way off the top. An id does not help here, because the tap still goes to the middle of the element it found, so scroll the target clear of both edges and only then tap it.
 4. A reported success means the tap was sent, not that the app acted. Read fresh state after every transition and confirm the change before moving on. On `stale_ref`, use the returned screen and its current `ref` and `seq`; the status bar clock alone changes `seq` once a minute, so a screen that looks identical can still refuse a ref.
 
+## iOS 26.5
+
+Checked on an iPhone 17 Pro Simulator running iOS 26.5, English UK, with a local calendar and no account. Nothing was saved: the editor below was discarded.
+
+The ids hold. `BackButton`, `toggle-day-list-view`, `searchbar-button`, `add-plus-button`, `today-button` and `calendars-button` are all present, `BackButton` was labelled `January` rather than `Back` as described above, and there is also an `inbox-button`. On the day view the header is `current-day` rather than `current-month-year`.
+
+That header is `Saturday - 2 Jan 2027` with an en dash, not a hyphen, so a selector typed with an ASCII hyphen is not found. Read it from a snapshot instead of composing it.
+
+All-day does not need the workaround below. The row is a single `Switch` with the id `all-day-switch` and the label `All-day`, there is no unlabelled switch nested inside it, and tapping it by ref flipped the value from 0 to 1. The `all-day-switch-cell` carries the same value, so either will read it back.
+
+The title field is reported as covered and is not. `title-field` sits at `[36, 207, 330, 26]` while `notes-text-view` is reported at `[0, 176, 330, 153]`, which contains its centre, so the snapshot marks the title `occluded by` the notes view. Typing into it by ref still landed: the field took the text and reported focus with the occluded marker still on it. Do not route around the title because of that marker.
+
+Reading a date back is easier than the steps above suggest. The cell label carries the whole value, as in `Starts, 11:00 PM, 2 Jan 2027`, and the `Date and Time Picker` button inside it repeats it as its own value. The two identical date labels that need an index only appear when the start and end fall on the same day.
+
 ## iOS 27.3 localized controls and editing
 
 Observed on an iPhone 18 Pro Max simulator with a local calendar; do not assume the same layout on physical phones. The date in the editor may be `31.12.2026`, and the day view may use 24-hour times. Match the actual visible format. Use a fresh snapshot with each ref and its matching `seq`.
