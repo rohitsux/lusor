@@ -39,6 +39,7 @@ bundle_id: net.whatsapp.WhatsApp
 
 ## 참고 가이드
 - [references/sign-in-and-guest-gates.ko.md](references/sign-in-and-guest-gates.ko.md): Android와 iPhone의 환영 화면 구성과 대처 방법 안내입니다.
+- [references/android-search-and-in-chat-search.ko.md](references/android-search-and-in-chat-search.ko.md): Updates에서 채널 찾기, 검색으로 채팅을 찾고 읽기, 채팅 내 검색 결과 이동, Starred 메시지 개수 세기, Privacy 값 읽기에 대해 Android에서 확인한 단계와 확인해야 할 탭, 건드리지 말아야 할 컨트롤을 정리했습니다.
 
 ## 보고 전 확인
 화면에 표시된 그대로 각 메시지와 함께 채팅방 이름, 그룹인 경우 발신자, 시간을 보고합니다.

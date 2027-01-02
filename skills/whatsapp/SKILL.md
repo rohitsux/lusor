@@ -39,6 +39,7 @@ There is no guest option.
 
 ## Reference guides
 - [references/sign-in-and-guest-gates.md](references/sign-in-and-guest-gates.md): the welcome screen on Android and iPhone and what to do there.
+- [references/android-search-and-in-chat-search.md](references/android-search-and-in-chat-search.md): tested Android steps for finding a channel in Updates, finding and reading a chat through search, stepping through in-chat search matches, counting Starred messages and reading Privacy values, with the taps to confirm and the controls to leave alone.
 
 ## Before reporting
 Report each message with the chat name, the sender in groups, and the time as the screen shows them.
