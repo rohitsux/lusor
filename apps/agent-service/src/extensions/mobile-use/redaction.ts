@@ -109,21 +109,38 @@ export function createRedaction(mobile: MobileSession) {
   }
   function redactSecretsFromString(s: string): string {
     if (typedSecretValues.size === 0 || !s) return s;
+    const taken = new Uint8Array(s.length);
+    const spans: Array<[start: number, end: number, text: string]> = [];
+    const claim = (needle: string, text: string) => {
+      if (needle.length === 0) return;
+      let at = s.indexOf(needle);
+      while (at !== -1) {
+        const end = at + needle.length;
+        if (taken.subarray(at, end).some(Boolean)) {
+          at = s.indexOf(needle, at + 1);
+          continue;
+        }
+        taken.fill(1, at, end);
+        spans.push([at, end, text]);
+        at = s.indexOf(needle, end);
+      }
+    };
+    for (const secretId of new Set(typedSecretValues.values())) {
+      const marker = `[REDACTED:${secretId}]`;
+      claim(marker, marker);
+    }
     const entries = [...typedSecretValues.entries()].sort(
       (a, b) => b[0].length - a[0].length,
     );
-    let out = s;
-    for (let pass = 0; pass < 10; pass++) {
-      let replaced = false;
-      for (const [value, secretId] of entries) {
-        if (value.length > 0 && out.includes(value)) {
-          out = out.split(value).join(`[REDACTED:${secretId}]`);
-          replaced = true;
-        }
-      }
-      if (!replaced) break;
+    for (const [value, secretId] of entries) claim(value, `[REDACTED:${secretId}]`);
+    spans.sort((a, b) => a[0] - b[0]);
+    let out = "";
+    let from = 0;
+    for (const [start, end, text] of spans) {
+      out += s.slice(from, start) + text;
+      from = end;
     }
-    return out;
+    return out + s.slice(from);
   }
   function redactSecretsFromNodes(nodes: StructuredNode[]): StructuredNode[] {
     if (typedSecretValues.size === 0) return nodes;
